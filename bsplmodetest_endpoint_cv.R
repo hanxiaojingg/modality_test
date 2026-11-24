@@ -19,10 +19,11 @@ library("multimode")
 #' @param lam the smoothing penalty parameter
 #' @param eps customized penalty parameter for 'flat spot' slope
 #' @param epsrate  the actual value used is eps/n^epsrate
+#' @param nknots initial number of knots, default = NULL
 #' @param cv default = TRUE, whether use cross validation to find lambda
 #' @param parallel default = TRUE, whether use parallel for sampling
 ##############################################################
-bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsrate=1/7,cv=TRUE,parallel=FALSE){
+bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsrate=1/7, nknots=NULL, cv=TRUE,parallel=FALSE){
   sd = sd(x)
   y = x/sd
   #sd=1
@@ -50,8 +51,12 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
   } else {
     s2 = upper
   }
-  capk=round(n^(1/7)*12)
-  qy=as.numeric(quantile(y,1:capk/(capk+1)))
+  if(is.null(nknots)){
+    capk=round(n^(1/7)*12)
+    qy=as.numeric(quantile(y,1:capk/(capk+1)))
+  }else{
+    qy=as.numeric(quantile(y,1:nknots/(nknots+1)))
+  }
   ####add more knots on both sides
   if(s1<qy[1]){
     k1=min(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(capk/8))
@@ -231,8 +236,8 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
   ans1=umfit(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam = ans2$lam,eps=eps, cv=FALSE)
   t1=as.numeric((ans1$crit-ans2$crit))
   #t2=as.numeric((ans1$crit-ans2$crit)/abs(ans1$crit))
-  fhat2=round(bp%*%ans2$bhat,10)
-  fhat1=round(bp%*%ans1$bhat,10)
+  fhat2=round(bp%*%ans2$bhat,6)
+  fhat1=pmax(round(bp%*%ans1$bhat,6),0)
   dfhat2=diff(fhat2)
   outtb=NULL
   if(sum(dfhat2>0)==0 |sum(dfhat2<0)==0){
