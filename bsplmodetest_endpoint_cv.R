@@ -4,6 +4,7 @@
 ###### no flat constraint: |f'/f| > epsilon #####
 #### cross validation for smooth parameter ######
 ############# corrected bimodal fit #############
+########### pvalue=p(t_simulated>=t) ############
 #################################################
 library("splines2")
 library("quadprog")
@@ -52,14 +53,14 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
     s2 = upper
   }
   if(is.null(nknots)){
-    capk=round(n^(1/7)*12)
-    qy=as.numeric(quantile(y,1:capk/(capk+1)))
+    nknots=round(n^(1/7)*12)
+    qy=as.numeric(quantile(y,1:nknots/(nknots+1)))
   }else{
     qy=as.numeric(quantile(y,1:nknots/(nknots+1)))
   }
   ####add more knots on both sides
   if(s1<qy[1]){
-    k1=min(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(capk/8))
+    k1=min(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(nknots/8))
     if(k1<2){
       qy = c(qy,s1)
      # if((qy[1]-s1)/(qy[2]-qy[1])>=2) qy = c(qy,qy[1]-(qy[1]-s1)/2)
@@ -69,16 +70,16 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
     }
   }
   qy = sort(qy)
-  capk = length(qy)
-  if(s2>qy[capk]){
-    k2=min(floor(log((s2-qy[capk])/3/(qy[capk]-qy[capk-1])+1, 3/2) ), round(capk/8))
+  nknots = length(qy)
+  if(s2>qy[nknots]){
+    k2=min(floor(log((s2-qy[nknots])/3/(qy[nknots]-qy[nknots-1])+1, 3/2) ), round(nknots/8))
     if(k2<2){
       qy=c(qy,s2)
-      # if((s2-qy[capk])/(qy[capk]-qy[capk-1])>=2) qy = c(qy,(s2-qy[capk])/2+qy[capk])
+      # if((s2-qy[nknots])/(qy[nknots]-qy[nknots-1])>=2) qy = c(qy,(s2-qy[nknots])/2+qy[nknots])
     }else{
-     # q2 = ((s2-qy[capk])/(qy[capk]-qy[capk-1]))^(1/(k2+1))
-      gaps2 = (qy[capk]-qy[capk-1])*1.5^(1:(k2-1))
-      qy = c(qy, cumsum(gaps2) + qy[capk], s2)
+     # q2 = ((s2-qy[nknots])/(qy[nknots]-qy[nknots-1]))^(1/(k2+1))
+      gaps2 = (qy[nknots]-qy[nknots-1])*1.5^(1:(k2-1))
+      qy = c(qy, cumsum(gaps2) + qy[nknots], s2)
     }
   }
   qy = sort(qy)
@@ -441,10 +442,10 @@ bmfit=function(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam=NULL,cv=cv){
 modet <- function(yb,kn,amatl1,amatl2,hmat,slopes,b0,wmat,DtD,bspl,av1,bp,lam,eps){
   n=length(yb)
   m=dim(slopes)[2]
-  capk=length(kn) 
+  nknots=length(kn) 
   s1=min(kn)
   s2=max(kn)
-  bb=bSpline(yb,degree=2,knots=kn[2:(capk-1)],Boundary.knots=c(s1,s2),intercept=TRUE)
+  bb=bSpline(yb,degree=2,knots=kn[2:(nknots-1)],Boundary.knots=c(s1,s2),intercept=TRUE)
   m=dim(bb)[2]
   for(i in 1:m){bb[,i]=bb[,i]/av1[i]}
   cb=colMeans(bb)
@@ -466,7 +467,7 @@ modet <- function(yb,kn,amatl1,amatl2,hmat,slopes,b0,wmat,DtD,bspl,av1,bp,lam,ep
 x = abs(rnorm(n,0,1))
 #ncores = max(1, detectCores() - 1)
 #registerDoParallel(ncores)
-ans=bmodetest(x, B=10, parallel = TRUE) 
+ans=bmodetest(x, B=3, nknots = 25, parallel = TRUE) 
 #stopImplicitCluster()
 hist(x,xlim = range(ans$xp),freq=FALSE,breaks=30)
 lines(ans$xp,ans$fhat1,col=2)
