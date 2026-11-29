@@ -3481,30 +3481,32 @@ pvalue_results4 %>%
     sd_accept = sd(pvalue[pvalue<0.05])
   )
 
-nsim=100
-n=800
+nsim=500
+n=200
 B=400
 ncores <- max(1, parallel::detectCores() - 1)
 cl <- parallel::makeCluster(ncores)
 doParallel::registerDoParallel(cl)
-eps_values=0.4
+#eps_values=c(0.15,0.16,0.17)
+nknots_values=c(14,20,26)
 t1 <- Sys.time()
 sim_result <- foreach(
   r = seq_len(nsim),
   .combine = "rbind",
   .packages = c(
-    "splines2", "quadprog", "moments",
-    "multimode", "benchden")
+    "splines2", "quadprog")
   # ),
   # .options.RNG = 1234 + i_n
 ) %dorng% {
   # Generate x once for this replicate
   z <- runif(n)
+  x <- rnorm(n,0,1)
+  x[z<0.4] <- rnorm(sum(z<0.4),2.4,1)
   # x <- rnorm(n,0,9)
   # x[z<0.4] <- rnorm(sum(z<0.4), 0, 1)
   # x[z>0.6] <- rnorm(sum(z>0.6), 2, 1)
-  x <- rchisq(n,5)
-  x[z>0.5] <- rchisq(sum(z>0.5),15)
+  # x <- rchisq(n,5)
+  # x[z>0.5] <- rchisq(sum(z>0.5),15)
   #Test this same x at every eps
   do.call(rbind, lapply(eps_values, function(eps) {
     ans <- bmodetest(
@@ -3513,7 +3515,7 @@ sim_result <- foreach(
       cv = TRUE,
       parallel = FALSE,
       eps = eps,
-      epsrate = 1/7
+      epsrate = 0
     )
     data.frame(
       r = r,
@@ -3529,7 +3531,62 @@ power_by_eps <- aggregate(reject ~ eps, data = sim_result, FUN = mean)
 parallel::stopCluster(cl)
 foreach::registerDoSEQ()
 
+power_by_eps
+elapsed/3600
 
 
 
+nsim=1000
+n=200
+B=400
+ncores <- max(1, parallel::detectCores() - 1)
+cl <- parallel::makeCluster(ncores)
+doParallel::registerDoParallel(cl)
+#eps_values=c(0.15,0.16,0.17)
+nknots_values=c(14,20,26)
+t1 <- Sys.time()
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c(
+    "splines2", "quadprog")
+  # ),
+  # .options.RNG = 1234 + i_n
+) %dorng% {
+  # Generate x once for this replicate
+  z <- runif(n)
+  x <- rnorm(n,0,1)
+  x[z<0.4] <- rnorm(sum(z<0.4),2.4,1)
+  # x <- rnorm(n,0,9)
+  # x[z<0.4] <- rnorm(sum(z<0.4), 0, 1)
+  # x[z>0.6] <- rnorm(sum(z>0.6), 2, 1)
+  # x <- rchisq(n,5)
+  # x[z>0.5] <- rchisq(sum(z>0.5),15)
+  #Test this same x at every eps
+  do.call(rbind, lapply(nknots_values, function(nknots) {
+    ans <- bmodetest(
+      x,
+      B = B,
+      cv = TRUE,
+      parallel = FALSE,
+      eps = 0,
+      epsrate = 0,
+      nknots = nknots
+    )
+    data.frame(
+      r = r,
+      nknots = nknots,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < 0.05)
+    )
+  }))
+}
+elapsed <- as.numeric(difftime(Sys.time(), t1, units = "secs"))
+power_by_eps <- aggregate(reject ~ nknots, data = sim_result, FUN = mean)
+###### close
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+
+power_by_eps
+elapsed/3600
 

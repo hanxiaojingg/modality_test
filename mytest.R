@@ -11,7 +11,7 @@ testunim=function(ys,nsim,eps){
 	for(i in 2:n){
 		if(yst[i]-yst[i-1]>maxd){maxd=yst[i]-yst[i-1]}
 	}
-	maxd=max(maxd,(max(y)-min(y))/8)
+	maxd=max(maxd,(max(y)-min(y))/8) #the larger one in max(diff(yst)) & range/8
 	sp=c(yst[1]-maxd,yst[n]+maxd)
 	kn=c(sp[1],quantile(y,0:(nkn-3)/(nkn-3)),sp[2])
 	kn=as.numeric(kn)
@@ -282,3 +282,14 @@ dens2mode=function(y,kn,bspl,modes,pmat,hmat,cvec,lam){
 	fit$bhat=bhat
 	fit
 }
+
+lamt=lam
+zvec1=t(wmat)%*%(cvec-hmat%*%b0-lamt*pmat%*%b0)
+qmat=t(wmat)%*%(hmat+lamt*pmat)%*%wmat 
+crit<-lapply(amatl2, function(x){ans <- quadprog::solve.QP(qmat,zvec1,x$amatw,x$bvec);ans$value})
+amatw2 <- amatl2[[which.min(crit)]][[1]]
+bvec <- amatl2[[which.min(crit)]][[2]]
+ans2=solve.QP(qmat,zvec1,t(amat%*%wmat),-amat %*% b0)
+alphahat2=ans2$solution
+bhat2=wmat%*%alphahat2+b0
+
