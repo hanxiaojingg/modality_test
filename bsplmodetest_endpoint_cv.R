@@ -5,6 +5,7 @@
 #### cross validation for smooth parameter ######
 ############# corrected bimodal fit #############
 ########### pvalue=p(t_simulated>=t) ############
+####### knots gaps are less than support/8 ######
 #################################################
 library("splines2")
 library("quadprog")
@@ -33,7 +34,7 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
   y = sort(y)
   if(is.null(lower)){
     if(n > 5){
-      s1 = min(y) - max(diff(y[1:6]))
+      s1 = min(y) - max(diff(y))
       #s1 = min(y) - max(max(diff(y)),(max(y)-min(y))/8)
     } else {
       s1 = min(y)
@@ -44,7 +45,7 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
   
   if(is.null(upper)){
     if(n > 5){
-      s2 = max(y) + max(diff(y[(n-5):n]))
+      s2 = max(y) + max(diff(y))
       #s2 = max(y) + max(max(diff(y)),(max(y)-min(y))/8)
     } else {
       s2 = max(y)
@@ -60,7 +61,8 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
   }
   ####add more knots on both sides
   if(s1<qy[1]){
-    k1=min(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(nknots/8))
+    maxgap=max(qy[1]-s1,diff(qy))
+    k1=max(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(maxgap*8/(s2-s1)))
     if(k1<2){
       qy = c(qy,s1)
      # if((qy[1]-s1)/(qy[2]-qy[1])>=2) qy = c(qy,qy[1]-(qy[1]-s1)/2)
@@ -72,7 +74,8 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
   qy = sort(qy)
   nknots = length(qy)
   if(s2>qy[nknots]){
-    k2=min(floor(log((s2-qy[nknots])/3/(qy[nknots]-qy[nknots-1])+1, 3/2) ), round(nknots/8))
+    maxgap=max(s2-qy[nknots],diff(qy))
+    k2=max(floor(log((s2-qy[nknots])/3/(qy[nknots]-qy[nknots-1])+1, 3/2) ), round(maxgap*8/(s2-s1)))
     if(k2<2){
       qy=c(qy,s2)
       # if((s2-qy[nknots])/(qy[nknots]-qy[nknots-1])>=2) qy = c(qy,(s2-qy[nknots])/2+qy[nknots])
