@@ -447,4 +447,10 @@ ans$lam
 
 
 
-
+set.seed(123)
+n=200
+z <- runif(n)
+x = rnorm(n,0,9)
+x[z < 0.4] <- rnorm(sum(z<0.4),0,1)
+x[z > 0.6] <- rnorm(sum(z>0.6),2,1)
+ans=bmodetest(x,B=1,parallel = FALSE,eps=0.01)

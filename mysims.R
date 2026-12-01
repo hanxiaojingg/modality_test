@@ -65,8 +65,8 @@ for(iloop in 1:nloop){
 sum(pv<.05)/nloop
 
 
-nsim=200
-n=200
+nsim=400
+n=800
 ncores <- max(1, parallel::detectCores() - 1)
 cl <- parallel::makeCluster(ncores)
 doParallel::registerDoParallel(cl)
@@ -88,12 +88,17 @@ sim_result <- foreach(
   y[u>.8]=y2[u>.8]
   my=mean(y);sy=sd(y)
   ys=(y-mean(y))/sd(y)
-  atest=testunim(y,400,.2)
+  atest=testunim(y,400,.13)
   atest$pval
 }
 elapsed <- as.numeric(difftime(Sys.time(), t1, units = "secs"))
 power = sum(sim_result<0.05)/nsim
 power
+elapsed/3600
 ###### close
 parallel::stopCluster(cl)
 foreach::registerDoSEQ()
+
+sum(ans$fhat1*(ans$xp[2]-ans$xp[1]))
+sum(ans$fhat2*(ans$xp[2]-ans$xp[1]))
+
