@@ -9,8 +9,8 @@ B <- 400
 alpha <- 0.05
 
 nknots <- round(6 * n^(1/7))
-
-eps_values <- c(0, 0.01, 0.02, 0.05)
+d_values <- c(0,2,2.4,3,3.3,3.6,4)
+eps_values <- c(0, 0.01, 0.02)
 other_methods <- c("SI", "HY", "FM", "HH", "CH", "ACR")
 
 # Set up parallel computing
@@ -33,7 +33,7 @@ sim_result <- foreach(
   # x[z < 0.4] <- rnorm(sum(z < 0.4), 0, 1)
   # x[z > 0.6] <- rnorm(sum(z > 0.6), 3.5, 1)
   x <- rnorm(n, 0, 1)
-  x[z < 0.4] <- rnorm(sum(z < 0.4), 3.5, 1)  
+  x[z < 0.4] <- rnorm(sum(z < 0.4), d, 1)  
   # Alternative distribution: chi-square mixture
   # x <- rchisq(n, 5)
   # x[z > 0.5] <- rchisq(sum(z > 0.5), 15)
@@ -67,7 +67,7 @@ sim_result <- foreach(
   
   data.frame(
     r = r,
-    method = c("Our1", "Our2", "Our3", "Our4", other_methods),
+    method = c("Our0", "Our0.01", "Our0.02", other_methods),
     pvalue = as.numeric(pvalues),
     reject = as.numeric(pvalues < alpha)
   )
@@ -91,6 +91,8 @@ power_by_method <- aggregate(
 names(power_by_method)[2] <- "power"
 power_by_method
 elapsed/3600
+
+
 
 
 
@@ -128,3 +130,195 @@ saveRDS(
   sim_result,
   file = paste0("sim_comparison_n", n, ".rds")
 )
+
+
+
+
+######## two normal ##########
+library(foreach)
+library(doParallel)
+library(doRNG)
+library(multimode)
+
+nsim <- 1000
+n <- 800
+B <- 400
+alpha <- 0.05
+
+nknots <- round(6 * n^(1/7))
+d_values <- c(0, 2, 2.4, 3, 3.3, 3.6, 4)
+eps_values <- c(0, 0.01, 0.02)
+other_methods <- c("SI", "HY", "FM", "HH", "CH", "ACR")
+
+method_names <- c(
+  paste0("Our", eps_values),
+  other_methods
+)
+
+# Set up parallel computing
+ncores <- max(1, parallel::detectCores() - 1)
+cl <- parallel::makeCluster(ncores)
+doParallel::registerDoParallel(cl)
+
+t1 <- Sys.time()
+
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog", "multimode"),
+  .options.RNG = 1234
+) %dorng% {
+  
+  # Generate underlying sample once per replication
+  z <- runif(n)
+  x0 <- rnorm(n, 0, 1)
+  
+  # Loop over different d values
+  do.call(rbind, lapply(d_values, function(d) {
+    
+    # Generate normal mixture
+    x <- x0 + d * (z < 0.4)
+    
+    # 1. Our methods with different epsilon values
+    p_ours <- sapply(eps_values, function(eps) {
+      ans <- bmodetest(
+        x,
+        B = B,
+        cv = TRUE,
+        parallel = FALSE,
+        eps = eps,
+        epsrate = 1/7,
+        nknots = nknots
+      )
+      ans$pvalue
+    })
+    
+    # 2. Competing methods
+    p_others <- sapply(other_methods, function(m) {
+      ans <- multimode::modetest(
+        x,
+        method = m,
+        B = B
+      )
+      ans$p.value
+    })
+    
+    # 3. Combine all results
+    pvalues <- c(p_ours, p_others)
+    
+    data.frame(
+      r = r,
+      d = d,
+      method = method_names,
+      pvalue = as.numeric(pvalues),
+      reject = as.numeric(pvalues < alpha)
+    )
+  }))
+}
+
+elapsed <- as.numeric(
+  difftime(Sys.time(), t1, units = "secs")
+)
+
+# Close parallel cluster
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+
+# Total computation time in hours
+elapsed / 3600
+
+
+
+######## three normal ##########
+library(foreach)
+library(doParallel)
+library(doRNG)
+library(multimode)
+
+nsim <- 1000
+n <- 800
+B <- 400
+alpha <- 0.05
+
+nknots <- round(6 * n^(1/7))
+d_values <- c(0, 1, 2, 2.5, 3, 3.5, 4)
+eps_values <- c(0, 0.01, 0.02)
+other_methods <- c("SI", "HY", "FM", "HH", "CH", "ACR")
+
+method_names <- c(
+  paste0("Our", eps_values),
+  other_methods
+)
+
+# Set up parallel computing
+ncores <- max(1, parallel::detectCores() - 1)
+cl <- parallel::makeCluster(ncores)
+doParallel::registerDoParallel(cl)
+
+t1 <- Sys.time()
+
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog", "multimode"),
+  .options.RNG = 1234
+) %dorng% {
+  
+  # Generate underlying sample once per replication
+  z <- runif(n)
+  x0 <- rnorm(n, 0, 1)
+  x0[z<0.2] <- rnorm(sum(z<0.2), 0, 9)
+  
+  # Loop over different d values
+  do.call(rbind, lapply(d_values, function(d) {
+    
+    # Generate normal mixture
+    x <- x0 + d * (z > 0.6)
+    
+    # 1. Our methods with different epsilon values
+    p_ours <- sapply(eps_values, function(eps) {
+      ans <- bmodetest(
+        x,
+        B = B,
+        cv = TRUE,
+        parallel = FALSE,
+        eps = eps,
+        epsrate = 1/7,
+        nknots = nknots
+      )
+      ans$pvalue
+    })
+    
+    # 2. Competing methods
+    p_others <- sapply(other_methods, function(m) {
+      ans <- multimode::modetest(
+        x,
+        method = m,
+        B = B
+      )
+      ans$p.value
+    })
+    
+    # 3. Combine all results
+    pvalues <- c(p_ours, p_others)
+    
+    data.frame(
+      r = r,
+      d = d,
+      method = method_names,
+      pvalue = as.numeric(pvalues),
+      reject = as.numeric(pvalues < alpha)
+    )
+  }))
+}
+
+elapsed <- as.numeric(
+  difftime(Sys.time(), t1, units = "secs")
+)
+
+# Close parallel cluster
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+
+# Total computation time in hours
+elapsed / 3600
