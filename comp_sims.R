@@ -228,6 +228,28 @@ foreach::registerDoSEQ()
 elapsed / 3600
 
 
+library(dplyr)
+library(tidyr)
+
+power_table <- sim_result %>%
+  group_by(method, d) %>%
+  summarise(
+    power = mean(reject),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    method = factor(method, levels = method_names)
+  ) %>%
+  arrange(method, d) %>%
+  pivot_wider(
+    names_from = d,
+    values_from = power,
+    names_prefix = "d="
+  )
+
+print(power_table)
+
+
 
 ######## three normal ##########
 library(foreach)
