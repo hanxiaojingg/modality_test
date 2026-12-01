@@ -62,13 +62,13 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
   ####add more knots on both sides
   if(s1<qy[1]){
     maxgap=max(qy[1]-s1,diff(qy))
-    k1=max(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(maxgap*8/(s2-s1)))
+    k1= max(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(maxgap*8/(s2-s1)))
     if(k1<2){
       qy = c(qy,s1)
-     # if((qy[1]-s1)/(qy[2]-qy[1])>=2) qy = c(qy,qy[1]-(qy[1]-s1)/2)
     }else{
-      gaps1 = (qy[2]-qy[1])*1.5^(1:(k1-1))
-      qy = c(qy, qy[1] - cumsum(gaps1), s1)
+      gaps1 = (qy[2]-qy[1])*1.5^(0:(k1-1))
+      gaps1 = (qy[1]-s1)*gaps1/sum(gaps1)
+      qy = c(qy, qy[1] - head(cumsum(gaps1),-1), s1)
     }
   }
   qy = sort(qy)
@@ -78,11 +78,10 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=500,lam=NULL,eps=0.1,epsra
     k2=max(floor(log((s2-qy[nknots])/3/(qy[nknots]-qy[nknots-1])+1, 3/2) ), round(maxgap*8/(s2-s1)))
     if(k2<2){
       qy=c(qy,s2)
-      # if((s2-qy[nknots])/(qy[nknots]-qy[nknots-1])>=2) qy = c(qy,(s2-qy[nknots])/2+qy[nknots])
     }else{
-     # q2 = ((s2-qy[nknots])/(qy[nknots]-qy[nknots-1]))^(1/(k2+1))
-      gaps2 = (qy[nknots]-qy[nknots-1])*1.5^(1:(k2-1))
-      qy = c(qy, cumsum(gaps2) + qy[nknots], s2)
+      gaps2 = (qy[nknots]-qy[nknots-1])*1.5^(0:(k2-1))
+      gaps2 = (s2-qy[nknots])*gaps2/sum(gaps2)
+      qy = c(qy, qy[nknots]+head(cumsum(gaps2),-1), s2)
     }
   }
   qy = sort(qy)
