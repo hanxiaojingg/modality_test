@@ -258,14 +258,14 @@ library(doParallel)
 library(doRNG)
 library(multimode)
 
-nsim <- 1000
+nsim <- 700
 n <- 200
 B <- 400
 alpha <- 0.05
 
 nknots <- round(6 * n^(1/7))
-d_values <- c(1, 2, 2.5, 3.5, 4)
-#d_values <- c(1, 2, 2.5, 3)
+d_values <- c(2, 2.5, 3.5)
+#d_values <- c(2, 2.5, 3)
 eps_values <- c(0, 0.01, 0.02)
 other_methods <- c("SI", "HY", "FM", "HH", "CH", "ACR")
 
@@ -347,7 +347,7 @@ foreach::registerDoSEQ()
 # Total computation time in hours
 elapsed / 3600
 
-three_normal_200 <- sim_result %>%
+three_normal_200_700 <- sim_result %>%
   group_by(method, d) %>%
   summarise(
     power = mean(reject),
@@ -363,8 +363,9 @@ three_normal_200 <- sim_result %>%
     names_prefix = "d="
   )
 
+three_normal_200 = round(three_normal_200_100[,-1]*100/800+three_normal_200_700[,-1]*700/800,2)
 ####### two chi ########
-nsim <- 1000
+nsim <- 100
 n <- 800
 B <- 400
 alpha <- 0.05
@@ -453,7 +454,7 @@ foreach::registerDoSEQ()
 # Total computation time in hours
 elapsed / 3600
 
-two_chi_800 <- sim_result %>%
+two_chi_800_200 <- sim_result %>%
   group_by(method, d) %>%
   summarise(
     power = mean(reject),
@@ -578,3 +579,15 @@ elapsed / 3600
 #### decreasing
 #### decreasing at first with another mode
 
+n=300
+x=rberdev(n, dnum=23)
+ans1=bmodetest(x,B=2,parallel = FALSE)
+hist(x,breaks=30,freq = FALSE)
+lines(ans1$xp,ans1$fhat1,col=2)
+lines(ans1$xp,ans1$fhat2,col=3,lty=2)
+ans1$lam
+ans2=bmodetest(x,B=2,parallel = FALSE,cv=FALSE,lam=0.1)
+hist(x,breaks=30,freq = FALSE)
+lines(ans2$xp,ans2$fhat1,col=2)
+lines(ans2$xp,ans2$fhat2,col=3,lty=2)
+ans2$lam
