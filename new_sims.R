@@ -3594,14 +3594,14 @@ elapsed/3600
 
 
 nsim=1000
-n=800
+n=200
 B=400
 ncores <- max(1, parallel::detectCores() - 1)
 cl <- parallel::makeCluster(ncores)
 doParallel::registerDoParallel(cl)
 #eps_values=c(0.15,0.16,0.17)
 #nknots_values=c(round(6*n^(1/7)), round(8*n^(1/7)), round(10*n^(1/7)))
-lam_values = c(0.001,1,100)
+lam_values = 10^(-3:5)
 t1 <- Sys.time()
 sim_result <- foreach(
   r = seq_len(nsim),
