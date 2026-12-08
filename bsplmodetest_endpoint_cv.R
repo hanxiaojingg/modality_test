@@ -333,7 +333,7 @@ umfit=function(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam=NULL,eps,cv=cv)
     lamt=lam_set[which(crit_cv==min(crit_cv))]
     zvec=t(wmat)%*%(cvec-hmat%*%b0-lamt*n^(-1/7)*DtD%*%b0)
     qmat=t(wmat)%*%(hmat+lamt*n^(-1/7)*DtD)%*%wmat 
-    crit<-lapply(amatl1, function(x){ans <- quadprog::solve.QP(qmat,zvec,t(x[[1]]%*%wmat),x[[2]]-x[[1]]%*%b0);ans$value})
+    crit<-lapply(amatl1, function(x){ans <- quadprog::solve.QP(qmat,zvec,x$amatw,x$bvec);ans$value})
     amat1 <- amatl1[[which.min(crit)]][[1]]
     epsvec <- amatl1[[which.min(crit)]][[2]]
     ans1=solve.QP(qmat,zvec,amatw1,bvec)
