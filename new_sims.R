@@ -3641,10 +3641,65 @@ sim_result <- foreach(
   }))
 }
 elapsed <- as.numeric(difftime(Sys.time(), t1, units = "secs"))
-power_by_lam <- aggregate(reject ~ lam, data = sim_result, FUN = mean)
+power_by_lam_ch <- aggregate(reject ~ lam, data = sim_result, FUN = mean)
 ###### close
 parallel::stopCluster(cl)
 foreach::registerDoSEQ()
 
-power_by_lam
+power_by_lam_ch
+elapsed/3600
+
+
+
+nsim=1000
+n=200
+B=400
+ncores <- max(1, parallel::detectCores() - 1)
+cl <- parallel::makeCluster(ncores)
+doParallel::registerDoParallel(cl)
+#eps_values=c(0.15,0.16,0.17)
+#nknots_values=c(round(6*n^(1/7)), round(8*n^(1/7)), round(10*n^(1/7)))
+#lam_values = 10^(-3:5)
+t1 <- Sys.time()
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c(
+    "splines2", "quadprog")
+  # ),
+  # .options.RNG = 1234 + i_n
+) %dorng% {
+  # Generate x once for this replicate
+  z <- runif(n)
+  # x <- rnorm(n,0,1)
+  # x[z<0.4] <- rnorm(sum(z<0.4),3.5,1)
+  x <- rnorm(n,0,9)
+  x[z<0.4] <- rnorm(sum(z<0.4), 0, 1)
+  x[z>0.6] <- rnorm(sum(z>0.6), 3, 1)
+  # x <- rchisq(n,5)
+  # x[z>0.5] <- rchisq(sum(z>0.5),20)
+  #Test this same x at every eps
+  do.call(rbind, lapply(lam_values, function(lam) {
+    ans <- bmodetest(
+      x,
+      B = B,
+      parallel = FALSE,
+      eps = 0,
+      epsrate = 0,
+      nknots = 6*n^(1/7)
+    )
+    data.frame(
+      r = r,
+      #lam = lam,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < 0.05)
+    )
+  }))
+}
+elapsed <- as.numeric(difftime(Sys.time(), t1, units = "secs"))
+#power_by_lam_3 <- aggregate(reject ~ lam, data = sim_result, FUN = mean)
+###### close
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+mean(sim_result$reject)
 elapsed/3600

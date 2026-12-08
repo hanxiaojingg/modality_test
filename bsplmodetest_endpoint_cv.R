@@ -307,7 +307,7 @@ umfit=function(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam=NULL,eps,cv=cv)
     bvec <- amatl1[[which.min(crit)]][[2]]
     ## number of folds
     L = 10
-    lam_set = c(0.0001,0.001,0.01,0.1,1,10)
+    lam_set = 10^(-3:5)
     fold_assignments <- sample(rep(1:L, length.out=n))
     crit_cv = NULL
     for( lamt in lam_set){
@@ -333,9 +333,9 @@ umfit=function(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam=NULL,eps,cv=cv)
     lamt=lam_set[which(crit_cv==min(crit_cv))]
     zvec=t(wmat)%*%(cvec-hmat%*%b0-lamt*n^(-1/7)*DtD%*%b0)
     qmat=t(wmat)%*%(hmat+lamt*n^(-1/7)*DtD)%*%wmat 
-    # crit<-lapply(amatl1, function(x){ans <- quadprog::solve.QP(qmat,zvec,t(x[[1]]%*%wmat),x[[2]]-x[[1]]%*%b0);ans$value})
-    # amat1 <- amatl1[[which.min(crit)]][[1]]
-    # epsvec <- amatl1[[which.min(crit)]][[2]]
+    crit<-lapply(amatl1, function(x){ans <- quadprog::solve.QP(qmat,zvec,t(x[[1]]%*%wmat),x[[2]]-x[[1]]%*%b0);ans$value})
+    amat1 <- amatl1[[which.min(crit)]][[1]]
+    epsvec <- amatl1[[which.min(crit)]][[2]]
     ans1=solve.QP(qmat,zvec,amatw1,bvec)
     alphahat1=ans1$solution
     bhat1=wmat%*%alphahat1+b0
@@ -388,7 +388,7 @@ bmfit=function(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam=NULL,cv=cv){
     amatw2 <- amatl2[[which.min(crit)]][[1]]
     bvec <- amatl2[[which.min(crit)]][[2]]
     L = 10
-    lam_set = c(0.00001,0.0001,0.001,0.01,0.1,1,10,100)
+    lam_set = 10^(-3:5)
     fold_assignments <- sample(rep(1:L, length.out=n))
     crit_cv = NULL
     for( lamt in lam_set){
