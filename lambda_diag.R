@@ -1,171 +1,3 @@
-library(foreach)
-library(doSNOW)
-library(doRNG)
-
-ncores <- max(1, parallel::detectCores() - 1)
-cl <- parallel::makeCluster(ncores)
-doSNOW::registerDoSNOW(cl)
-
-t1 <- Sys.time()
-
-progress <- function(n) {
-  
-  elapsed <- as.numeric(
-    difftime(Sys.time(), t1, units = "secs")
-  )
-  
-  remaining <- elapsed / n * (nsim - n)
-  
-  cat(sprintf(
-    "\rProgress: %d/%d (%.1f%%) | Elapsed: %.2f hrs | Remaining: %.2f hrs",
-    n, nsim, 100*n/nsim,
-    elapsed/3600, remaining/3600
-  ))
-  
-  flush.console()
-}
-
-opts <- list(progress = progress)
-
-sim_result <- foreach(
-  r = seq_len(nsim),
-  .combine = "rbind",
-  .packages = c("splines2", "quadprog", "multimode"),
-  .options.RNG = 1234,
-  .options.snow = opts
-) %dorng% {
-  
-  # Your existing simulation code
-  
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-cvfit_diagnose <- function(amatl, hmat, cvec, b0, wmat, DtD, bspl, fold_assignments, lam_set = 10^(-3:6), lam_initial = 0.1) {
-  
-  n <- nrow(bspl)
-  L <- length(unique(fold_assignments))
-  
-  # Construct QP matrices
-  get_qp <- function(lam, cvec, n) {
-    H <- hmat + lam*n^(-1/7)*DtD
-    
-    list(
-      qmat = crossprod(wmat, H %*% wmat),
-      zvec = crossprod(wmat, cvec - H %*% b0)
-    )
-  }
-  
-  # Find the best constraint configuration
-  best_constraint <- function(qp) {
-    crit <- sapply(amatl, function(a) {
-      quadprog::solve.QP(
-        qp$qmat, qp$zvec,
-        a$amatw, a$bvec
-      )$value
-    })
-    
-    which.min(crit)
-  }
-  
-  # 1. Select initial mode configuration
-  qp <- get_qp(lam_initial, cvec, n)
-  idx_initial <- best_constraint(qp)
-  amat <- amatl[[idx_initial]]
-  
-  # 2. Cross-validation
-  crit_cv <- sapply(lam_set, function(lam) {
-    
-    err <- sapply(seq_len(L), function(l) {
-      
-      bspl_train <- bspl[
-        fold_assignments != l, , drop = FALSE
-      ]
-      
-      bspl_val <- bspl[
-        fold_assignments == l, , drop = FALSE
-      ]
-      
-      n_train <- nrow(bspl_train)
-      cvec_train <- colMeans(bspl_train)
-      cvec_val <- colMeans(bspl_val)
-      
-      qp <- get_qp(lam, cvec_train, n_train)
-      
-      fit <- quadprog::solve.QP(
-        qp$qmat, qp$zvec,
-        amat$amatw, amat$bvec
-      )
-      
-      bhat <- wmat %*% fit$solution + b0
-      
-      as.numeric(
-        crossprod(bhat, hmat %*% bhat) -
-          2*sum(cvec_val*bhat)
-      )
-    })
-    
-    mean(err)
-  })
-  
-  # 3. Select optimal lambda
-  idx <- which.min(crit_cv)
-  lam <- lam_set[idx]
-  
-  # 4. Refit using the full sample
-  qp <- get_qp(lam, cvec, n)
-  
-  idx_final <- best_constraint(qp)
-  amat <- amatl[[idx_final]]
-  
-  fit <- quadprog::solve.QP(
-    qp$qmat, qp$zvec,
-    amat$amatw, amat$bvec
-  )
-  
-  bhat <- wmat %*% fit$solution + b0
-  
-  # Unpenalized fitting criterion
-  crit_unpen <- as.numeric(
-    crossprod(bhat, hmat %*% bhat) -
-      2*sum(cvec*bhat)
-  )
-  
-  # Roughness
-  roughness <- as.numeric(
-    crossprod(bhat, DtD %*% bhat)
-  )
-  
-  # Penalized fitting criterion
-  crit <- crit_unpen +
-    lam*n^(-1/7)*roughness
-  
-  list(
-    bhat = bhat,
-    lam = lam,
-    crit = crit,
-    crit_unpen = crit_unpen,
-    crit_cv = crit_cv[idx],
-    roughness = roughness,
-    cv_curve = data.frame(
-      lam = lam_set,
-      crit_cv = crit_cv
-    ),
-    idx_initial = idx_initial,
-    idx_final = idx_final
-  )
-}
-
 diagnose_lambda <- function(x, lower = NULL, upper = NULL, eps = 0, epsrate = 1/7, nknots = NULL, lam_set = 10^(-3:6), L = 10) {
   sd = sd(x)
   y = x/sd
@@ -371,43 +203,32 @@ diagnose_lambda <- function(x, lower = NULL, upper = NULL, eps = 0, epsrate = 1/
     amatl2[[nr]]=list(amatw = t(amat %*% wmat), bvec = -amat %*% b0)
   }
   trips = trips[1:nr,,drop=FALSE]
-  
-  
-  ##  get unimodal
   DtD = crossprod(D)
   DtD = DtD/max(abs(DtD))
   
-  # Use identical folds for both models
-  fold_assignments <- sample(
-    rep(seq_len(L), length.out = n)
-  )
-  
-  # Unimodal CV
+  # cross validation folds
+  fold_assignments <- sample(rep(seq_len(L), length.out = n))
+  # unimodal CV
   ans1 <- cvfit_diagnose(
     amatl1, hmat, cvec, b0, wmat, DtD, bspl,
     fold_assignments = fold_assignments,
     lam_set = lam_set
   )
-  
-  # Bimodal CV
+  # bimodal CV
   ans2 <- cvfit_diagnose(
     amatl2, hmat, cvec, b0, wmat, DtD, bspl,
     fold_assignments = fold_assignments,
     lam_set = lam_set
   )
   
-  # Return diagnostic results
   list(
     summary = data.frame(
-      model = c("Unimodal", "Bimodal"),
+      model = c("unimodal", "bimodal"),
       lam = c(ans1$lam, ans2$lam),
       crit_cv = c(ans1$crit_cv, ans2$crit_cv),
       crit = c(ans1$crit, ans2$crit),
       crit_unpen = c(
         ans1$crit_unpen, ans2$crit_unpen
-      ),
-      roughness = c(
-        ans1$roughness, ans2$roughness
       )
     ),
     
@@ -425,54 +246,108 @@ diagnose_lambda <- function(x, lower = NULL, upper = NULL, eps = 0, epsrate = 1/
 }
 
 
-set.seed(1234)
+cvfit_diagnose <- function(amatl, hmat, cvec, b0, wmat, DtD, bspl, fold_assignments, lam_set = 10^(-3:6), lam_initial = 0.1) {
+  n <- nrow(bspl)
+  L <- length(unique(fold_assignments))
+  get_qp <- function(lam, cvec, n) {
+    H <- hmat + lam*n^(-1/7)*DtD
+    list(
+      qmat = crossprod(wmat, H %*% wmat),
+      zvec = crossprod(wmat, cvec - H %*% b0)
+    )
+  }
+  # Find the best constraint 
+  best_constraint <- function(qp) {
+    crit <- sapply(amatl, function(a) {
+      quadprog::solve.QP(
+        qp$qmat, qp$zvec,
+        a$amatw, a$bvec
+      )$value
+    })
+    which.min(crit)
+  }
+  
+  # Select initial mode
+  qp <- get_qp(lam_initial, cvec, n)
+  idx_initial <- best_constraint(qp)
+  amat <- amatl[[idx_initial]]
+  
+  # Cross-validation
+  crit_cv <- sapply(lam_set, function(lam) {
+    err <- sapply(seq_len(L), function(l) {
+      bspl_train <- bspl[fold_assignments != l, , drop = FALSE]
+      bspl_val <- bspl[fold_assignments == l, , drop = FALSE]
+      n_train <- nrow(bspl_train)
+      cvec_train <- colMeans(bspl_train)
+      cvec_val <- colMeans(bspl_val)
+      qp <- get_qp(lam, cvec_train, n_train)
+      fit <- quadprog::solve.QP(qp$qmat, qp$zvec, amat$amatw, amat$bvec)
+      bhat <- wmat %*% fit$solution + b0
+      as.numeric(crossprod(bhat, hmat %*% bhat) - 2*sum(cvec_val*bhat))
+    })
+    mean(err)
+  })
+  # Select optimal lambda
+  idx <- which.min(crit_cv)
+  lam <- lam_set[idx]
+  # Refit 
+  qp <- get_qp(lam, cvec, n)
+  idx_final <- best_constraint(qp)
+  amat <- amatl[[idx_final]]
+  fit <- quadprog::solve.QP(
+    qp$qmat, qp$zvec,
+    amat$amatw, amat$bvec
+  )
+  bhat <- wmat %*% fit$solution + b0
+  # Unpenalized fitting criterion
+  crit_unpen <- as.numeric(
+    crossprod(bhat, hmat %*% bhat) -
+      2*sum(cvec*bhat)
+  )
+  # Penalized fitting criterion
+  crit <- crit_unpen +
+    lam*n^(-1/7)*crossprod(bhat, DtD %*% bhat)
+  
+  list(
+    bhat = bhat,
+    lam = lam,
+    crit = crit,
+    crit_unpen = crit_unpen,
+    crit_cv = crit_cv[idx],
+    cv_curve = data.frame(
+      lam = lam_set,
+      crit_cv = crit_cv
+    ),
+    idx_initial = idx_initial,
+    idx_final = idx_final
+  )
+}
 
+
+###############################
+###############################
+###example for one sample
+set.seed(1234)
 n <- 200
 z <- runif(n)
-
 x <- rchisq(n, 5)
 x[z < 0.5] <- rchisq(sum(z < 0.5), 15)
 
-ans <- diagnose_lambda(
-  x,
-  eps = 0,
-  nknots = round(6*n^(1/7))
-)
-
+ans <- diagnose_lambda(x, eps = 0, nknots = round(6*n^(1/7)))
 ans$summary
-ans$cv_curve
+plot(log(ans$cv_curve$lam, base = 10), ans$cv_curve$unimodal, type="l", col=2, ylim = range(ans$cv_curve[,2:3]))
+lines(log(ans$cv_curve$lam, base = 10), ans$cv_curve$bimodal, type="l", col=3)
+legend("topright", legend = c("unimodal", "bimodal"), col = c(2,3),lty=1)
 
-with(ans$cv_curve, {
-  plot(
-    lam, unimodal,
-    log = "x",
-    type = "b",
-    col = "blue",
-    ylim = range(unimodal, bimodal),
-    xlab = expression(lambda),
-    ylab = "CV criterion"
-  )
-  
-  lines(lam, bimodal, type = "b", col = "red")
-  
-  legend(
-    "topright",
-    legend = c("Unimodal", "Bimodal"),
-    col = c("blue", "red"),
-    lty = 1,
-    pch = 1
-  )
-})
-
-
-
+#### simulation for different d
 library(foreach)
 library(doParallel)
 library(doRNG)
 
 nsim <- 1000
-n <- 200
-d_values <- c(15,18,20,24)
+n <- 800
+d_values <- c(1,2,3,3.5,4,5)
+#d_values=0
 lam_set <- 10^(-3:6)
 
 ncores <- max(1, parallel::detectCores()-1)
@@ -482,25 +357,23 @@ registerDoParallel(cl)
 sim_result <- foreach(
   r = seq_len(nsim),
   .combine = "rbind",
-  .packages = c("splines2", "quadprog"),
+  .packages = c("splines2", "quadprog","benchden"),
   .options.RNG = 1234
 ) %dorng% {
-  
   z <- runif(n)
-  u <- runif(n)
-  
   do.call(rbind, lapply(d_values, function(d) {
-    
-    x <- qchisq(u, df = 5)
-    x[z < 0.5] <- qchisq(u[z < 0.5], df = d)
-    
+    # x <- qchisq(n, df = 5)
+    # x[z < 0.5] <- qchisq(u[z < 0.5], df = d)
+    x <- rnorm(n,0,9)
+    x[z<0.4] <- rnorm(sum(z<0.4), 0, 1)
+    x[z>0.6] <- rnorm(sum(z>0.6), d, 1)
+    # x <- rberdev(n, dnum=23)
     ans <- diagnose_lambda(
       x,
       eps = 0,
       nknots = round(6*n^(1/7)),
       lam_set = lam_set
     )
-    
     data.frame(
       r = r,
       n = n,
@@ -518,32 +391,18 @@ sim_result <- foreach(
 stopCluster(cl)
 registerDoSEQ()
 
-sim_result$log_lam_ratio <- with(
-  sim_result, log10(lam_uni/lam_bi)
-)
-
-sim_result$cv_diff <- with(
-  sim_result, cv_uni-cv_bi
-)
-
-sim_result$crit_diff <- with(
-  sim_result, crit_uni-crit_bi
-)
 #library(dplyr)
-
-sim_summary <- sim_result %>%
+sim_summary2 <- sim_result %>%
   group_by(n, d) %>%
   summarise(
     median_lam_uni = median(lam_uni),
     median_lam_bi = median(lam_bi),
     prop_same_lam = mean(lam_uni == lam_bi),
-    prop_larger_lam_uni = mean(lam_uni > lam_bi),
-    prop_larger_lam_bi = mean(lam_uni < lam_bi),
-    prop_smaller_cv_uni = mean(cv_uni < cv_bi),
-    mean_cv_diff = mean(cv_diff),
-    mean_crit_diff = mean(crit_diff),
+    prop_larger_uni_lam = mean(lam_uni > lam_bi),
+    prop_larger_bi_lam = mean(lam_uni < lam_bi),
+    prop_smaller_uni_cv = mean(cv_uni < cv_bi),
     .groups = "drop"
   )
 
-sim_summary
+sim_summary2
 

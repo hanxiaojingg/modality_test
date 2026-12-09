@@ -190,3 +190,12 @@ lam reject
 7 1e+03  0.595
 8 1e+04  0.681
 9 1e+05  0.200
+
+
+
+###### lambda performance about testsize
+##### about the claw
+##### add new mixuture with endpoint mode
+
+
+

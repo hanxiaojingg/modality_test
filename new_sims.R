@@ -3654,12 +3654,13 @@ elapsed/3600
 nsim=1000
 n=200
 B=400
-ncores <- max(1, parallel::detectCores() - 1)
+ncores <- max(1, parallel::detectCores() - 2)
 cl <- parallel::makeCluster(ncores)
 doParallel::registerDoParallel(cl)
 #eps_values=c(0.15,0.16,0.17)
 #nknots_values=c(round(6*n^(1/7)), round(8*n^(1/7)), round(10*n^(1/7)))
-#lam_values = 10^(-3:5)
+lam_values = 10^(-2:6)
+#lam_values=0
 t1 <- Sys.time()
 sim_result <- foreach(
   r = seq_len(nsim),
@@ -3675,7 +3676,7 @@ sim_result <- foreach(
   # x[z<0.4] <- rnorm(sum(z<0.4),3.5,1)
   x <- rnorm(n,0,9)
   x[z<0.4] <- rnorm(sum(z<0.4), 0, 1)
-  x[z>0.6] <- rnorm(sum(z>0.6), 3, 1)
+  x[z>0.6] <- rnorm(sum(z>0.6), 2, 1)
   # x <- rchisq(n,5)
   # x[z>0.5] <- rchisq(sum(z>0.5),20)
   #Test this same x at every eps
@@ -3684,22 +3685,24 @@ sim_result <- foreach(
       x,
       B = B,
       parallel = FALSE,
+      cv = FALSE,
+      lam = lam,
       eps = 0,
       epsrate = 0,
       nknots = 6*n^(1/7)
     )
     data.frame(
       r = r,
-      #lam = lam,
+      lam = lam,
       pvalue = ans$pvalue,
       reject = as.numeric(ans$pvalue < 0.05)
     )
   }))
 }
 elapsed <- as.numeric(difftime(Sys.time(), t1, units = "secs"))
-#power_by_lam_3 <- aggregate(reject ~ lam, data = sim_result, FUN = mean)
+power_by_lam_2 <- aggregate(reject ~ lam, data = sim_result, FUN = mean)
 ###### close
 parallel::stopCluster(cl)
 foreach::registerDoSEQ()
-mean(sim_result$reject)
+power_by_lam_2 
 elapsed/3600
