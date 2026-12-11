@@ -3652,33 +3652,34 @@ elapsed/3600
 
 
 nsim=1000
-n=200
+n=800
 B=400
-ncores <- max(1, parallel::detectCores() - 2)
+ncores <- max(1, parallel::detectCores() - 1)
 cl <- parallel::makeCluster(ncores)
 doParallel::registerDoParallel(cl)
 #eps_values=c(0.15,0.16,0.17)
 #nknots_values=c(round(6*n^(1/7)), round(8*n^(1/7)), round(10*n^(1/7)))
-lam_values = 10^(-2:6)
-#lam_values=0
+lam_values = 10^(-4:-1)
+lam_values = 0
 t1 <- Sys.time()
 sim_result <- foreach(
   r = seq_len(nsim),
   .combine = "rbind",
   .packages = c(
-    "splines2", "quadprog")
+    "splines2", "quadprog","benchden")
   # ),
   # .options.RNG = 1234 + i_n
 ) %dorng% {
   # Generate x once for this replicate
-  z <- runif(n)
+  # z <- runif(n)
   # x <- rnorm(n,0,1)
-  # x[z<0.4] <- rnorm(sum(z<0.4),3.5,1)
-  x <- rnorm(n,0,9)
-  x[z<0.4] <- rnorm(sum(z<0.4), 0, 1)
-  x[z>0.6] <- rnorm(sum(z>0.6), 2, 1)
+  # x[z<0.4] <- rnorm(sum(z<0.4),2.4,1)
+  # x <- rnorm(n,0,9)
+  # x[z<0.4] <- rnorm(sum(z<0.4), 0, 1)
+  # x[z>0.6] <- rnorm(sum(z>0.6), 2, 1)
   # x <- rchisq(n,5)
   # x[z>0.5] <- rchisq(sum(z>0.5),20)
+  x <- rberdev(n, dnum=23)
   #Test this same x at every eps
   do.call(rbind, lapply(lam_values, function(lam) {
     ans <- bmodetest(
