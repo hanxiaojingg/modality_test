@@ -3317,3 +3317,70 @@ parallel::stopCluster(cl)
 foreach::registerDoSEQ()
 power_by_d_n2 
 elapsed/3600
+
+
+
+library(foreach)
+library(doParallel)
+library(doRNG)
+
+nsim <- 1000
+n <- 200
+B <- 400
+alpha <- 0.05
+
+d_values <- c(0, 2, 2.4, 3, 3.3, 3.6, 4)
+nknots <- round(6*n^(1/7))
+
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+
+t1 <- Sys.time()
+
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog"),
+  .options.RNG = 1234
+) %dorng% {
+  
+  z <- runif(n)
+  x0 <- rnorm(n)
+  
+  do.call(rbind, lapply(d_values, function(d) {
+    
+    x <- x0 + d*(z < 0.4)
+    
+    ans <- bmodetest(
+      x,
+      B = B,
+      lam1 = NULL,
+      lam2 = NULL,
+      eps = 0,
+      nknots = nknots,
+      cv = TRUE,
+      parallel = FALSE
+    )
+    
+    data.frame(
+      r = r,
+      n = n,
+      d = d,
+      lam1 = ans$lam1,
+      lam2 = ans$lam2,
+      crit1 = ans$crit[1],
+      crit2 = ans$crit[2],
+      statistic = ans$statistic,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < alpha)
+    )
+  }))
+}
+
+elapsed <- difftime(Sys.time(), t1, units = "hours")
+
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+
+elapsed
