@@ -255,6 +255,29 @@ lam reject
 4 1e-01  0.999
 1   1      1
 
+
+
+
+
+#### cross validation for both fits, two different lambdas
+### two norm 
+## n = 200
+d reject
+1 1.0  0.025
+2 2.4  0.042
+3 3.5  0.553
+
+##two norm 
+##n=800
+1 2.0  0.020
+2 2.4  0.031
+3 3.0  0.397
+
+#### use the lambda has smaller cv_crit
+### two norm 
+## n = 200
+
+
 ###### lambda performance about testsize
 ##### about the claw
 ##### add new mixuture with endpoint mode
