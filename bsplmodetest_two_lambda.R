@@ -308,7 +308,7 @@ umfit=function(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam=NULL,eps,cv=cv)
     bvec <- amatl1[[which.min(crit)]][[2]]
     ## number of folds
     L = 10
-    lam_set = 10^(-3:5)
+    lam_set = 10^(-3:6)
     fold_assignments <- sample(rep(1:L, length.out=n))
     crit_cv = NULL
     for( lamt in lam_set){
@@ -389,7 +389,7 @@ bmfit=function(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam=NULL,cv=cv){
     amatw2 <- amatl2[[which.min(crit)]][[1]]
     bvec <- amatl2[[which.min(crit)]][[2]]
     L = 10
-    lam_set = 10^(-3:5)
+    lam_set = 10^(-3:6)
     fold_assignments <- sample(rep(1:L, length.out=n))
     crit_cv = NULL
     for( lamt in lam_set){

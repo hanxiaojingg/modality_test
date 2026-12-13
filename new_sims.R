@@ -3492,3 +3492,201 @@ elapsed
 power_by_lam_n2
 
 
+
+nsim <- 1000
+n <- 800
+B <- 400
+alpha <- 0.05
+#d_values <- c(2, 2.4, 3.5)
+d_values <- c(2, 2.5, 3.5)
+nknots <- round(6*n^(1/7))
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+t1 <- Sys.time()
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog"),
+  .options.RNG = 1234
+) %dorng% {
+  z <- runif(n)
+  x <- rnorm(n)
+  x[z>0.8] <- rnorm(sum(z>0.8),0,9)
+  do.call(rbind, lapply(d_values, function(d) {
+    x[z<0.4] <- x[z<0.4] + d
+    ans <- bmodetest(
+      x,
+      B = B,
+      eps = 0,
+      nknots = nknots,
+      cv = TRUE,
+      parallel = FALSE
+    )
+    data.frame(
+      r = r,
+      d = d,
+      lam = ans$lam,
+      selected = ans$selected_lam_model,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < alpha)
+    )
+  }))
+}
+elapsed <- difftime(Sys.time(), t1, units = "hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+power_by_d_n2 <- aggregate(reject ~ d, data = sim_result, FUN = mean)
+elapsed
+power_by_d_n2
+
+
+
+
+
+nsim <- 1000
+n <- 200
+B <- 400
+alpha <- 0.05
+d_values <- c(2, 2.4, 3.5)
+#d_values <- c(2, 2.5, 3.5)
+nknots <- round(6*n^(1/7))
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+t1 <- Sys.time()
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog"),
+  .options.RNG = 1234
+) %dorng% {
+  z <- runif(n)
+  x <- rnorm(n)
+  x[z>0.8] <- rnorm(sum(z>0.8),0,9)
+  do.call(rbind, lapply(d_values, function(d) {
+    x[z<0.4] <- x[z<0.4] + d
+    ans <- bmodetest(
+      x,
+      B = B,
+      eps = 0,
+      nknots = nknots,
+      cv = TRUE,
+      parallel = FALSE
+    )
+    data.frame(
+      r = r,
+      d = d,
+      lam1 = ans$lam1,
+      
+      selected = ans$selected_lam_model,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < alpha)
+    )
+  }))
+}
+elapsed <- difftime(Sys.time(), t1, units = "hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+power_by_d_n2 <- aggregate(reject ~ d, data = sim_result, FUN = mean)
+elapsed
+power_by_d_n2
+
+
+
+nsim <- 1000
+n <- 200
+B <- 400
+alpha <- 0.05
+d_values <- c(2,2.5,3.5)
+#d_values <- c(2, 2.5, 3.5)
+nknots <- round(6*n^(1/7))
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+t1 <- Sys.time()
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog"),
+  .options.RNG = 123
+) %dorng% {
+  z <- runif(n)
+  x <- rnorm(n)
+  x[z>0.8] <- rnorm(sum(z>0.8),0,9)
+  do.call(rbind, lapply(d_values, function(d) {
+    x[z<0.4] <- x[z<0.4] + d
+    ans <- bmodetest(
+      x,
+      B = B,
+      eps = 0,
+      nknots = nknots,
+      cv = TRUE,
+      parallel = FALSE
+    )
+    data.frame(
+      r = r,
+      d = d,
+      lam = ans$lam,
+#      lam2 = ans$lam2,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < alpha)
+    )
+  }))
+}
+elapsed <- difftime(Sys.time(), t1, units = "hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+power_by_d_n2 <- aggregate(reject ~ d, data = sim_result, FUN = mean)
+elapsed
+power_by_d_n2
+powerd2 = sim_result%>% filter(d==2)
+
+
+
+nsim <- 1000
+n <- 800
+B <- 400
+alpha <- 0.05
+#d_values <- c(2, 2.4, 3.5)
+d_values <- c(15, 17, 19)
+nknots <- round(6*n^(1/7))
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+t1 <- Sys.time()
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog"),
+  .options.RNG = 1234
+) %dorng% {
+  z <- runif(n)
+  x <- rchisq(n,5)
+  do.call(rbind, lapply(d_values, function(d) {
+    x[z<0.5] <- rchisq(sum(z<0.5),d)
+    ans <- bmodetest(
+      x,
+      B = B,
+      eps = 0,
+      nknots = nknots,
+      cv = TRUE,
+      parallel = FALSE
+    )
+    data.frame(
+      r = r,
+      d = d,
+      lam = ans$lam,
+      selected = ans$selected_lam_model,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < alpha)
+    )
+  }))
+}
+elapsed <- difftime(Sys.time(), t1, units = "hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+power_by_d_n2 <- aggregate(reject ~ d, data = sim_result, FUN = mean)
+elapsed
+power_by_d_n2
+
