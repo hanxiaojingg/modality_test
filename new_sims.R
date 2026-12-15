@@ -3594,11 +3594,11 @@ power_by_d_n2
 
 
 
-nsim <- 1000
+nsim <- 600
 n <- 200
 B <- 400
 alpha <- 0.05
-d_values <- c(2,2.5,3.5)
+d_values <- c(2,2.5)
 #d_values <- c(2, 2.5, 3.5)
 nknots <- round(6*n^(1/7))
 ncores <- max(1, parallel::detectCores()-1)
@@ -3627,8 +3627,8 @@ sim_result <- foreach(
     data.frame(
       r = r,
       d = d,
-      lam = ans$lam,
-#      lam2 = ans$lam2,
+      lam1 = ans$lam1,
+      lam2 = ans$lam2,
       pvalue = ans$pvalue,
       reject = as.numeric(ans$pvalue < alpha)
     )
@@ -3644,7 +3644,7 @@ powerd2 = sim_result%>% filter(d==2)
 
 
 
-nsim <- 1000
+nsim <- 100
 n <- 800
 B <- 400
 alpha <- 0.05
@@ -3677,7 +3677,6 @@ sim_result <- foreach(
       r = r,
       d = d,
       lam = ans$lam,
-      selected = ans$selected_lam_model,
       pvalue = ans$pvalue,
       reject = as.numeric(ans$pvalue < alpha)
     )

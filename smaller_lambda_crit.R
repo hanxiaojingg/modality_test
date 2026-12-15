@@ -278,7 +278,7 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,ep
         id = pmax(2, pmin(id, length(cdf1)))
         alp = (cdf1[id]-u)/(cdf1[id]-cdf1[id-1])
         yb = alp*yp[id-1]+(1-alp)*yp[id]
-        modet(yb,kn,amatl1,amatl2,hmat,slopes,b0,wmat,DtD,bspl,av1,bp,ans1$lam,ans2$lam,eps=eps)
+        modet(yb,kn,amatl1,amatl2,hmat,slopes,b0,wmat,DtD,bspl,av1,bp,lam,eps=eps)
       }
       if(parallel){
         outtb <- foreach(t=1:B,.combine='c') %dopar% {
@@ -452,7 +452,7 @@ bmfit=function(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam=NULL,cv=cv,fold
   ans2
 }
 ##################################
-modet <- function(yb,kn,amatl1,amatl2,hmat,slopes,b0,wmat,DtD,bspl,av1,bp,lam1,lam2,eps){
+modet <- function(yb,kn,amatl1,amatl2,hmat,slopes,b0,wmat,DtD,bspl,av1,bp,lam,eps){
   n=length(yb)
   m=dim(slopes)[2]
   nknots=length(kn) 
@@ -462,8 +462,8 @@ modet <- function(yb,kn,amatl1,amatl2,hmat,slopes,b0,wmat,DtD,bspl,av1,bp,lam1,l
   m=dim(bb)[2]
   for(i in 1:m){bb[,i]=bb[,i]/av1[i]}
   cb=colMeans(bb)
-  fit1=umfit(yb,kn,amatl1,hmat,cb,slopes,b0,wmat,DtD,bspl,lam1,eps=eps, cv=FALSE)
-  fit2=bmfit(yb,kn,amatl2,hmat,cb,slopes,b0,wmat,DtD,bspl,lam2, cv=FALSE)
+  fit1=umfit(yb,kn,amatl1,hmat,cb,slopes,b0,wmat,DtD,bspl,lam,eps=eps, cv=FALSE)
+  fit2=bmfit(yb,kn,amatl2,hmat,cb,slopes,b0,wmat,DtD,bspl,lam, cv=FALSE)
   fhat2=round(bp%*%fit2$bhat,10)
   dfhat2=diff(fhat2)
   if(sum(dfhat2>0)==0 |sum(dfhat2<0)==0){
