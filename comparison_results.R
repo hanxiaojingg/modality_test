@@ -304,6 +304,55 @@ d reject
 1 15  0.020
 2 17  0.070
 3 19  0.347
+
+
+###three normal
+### same fixed lambda
+##n=800
+lam reject
+1 1e-03  0.044
+2 1e+00  0.042
+3 1e+02  0.034
+### fixed two lambdas
+
+###lambda1>lambda2 cv
+## N3
+## n=800
+2  0.045
+3  0.613
+3.5  0.997
+## n=200
+2  0.029
+3  0.193
+3.5  0.532
+
+#N2
+##n=800
+1 2.0  0.025
+2 2.4  0.022
+3 3.0  0.307
+##n=200
+d reject
+1 2.0  0.010
+2 2.4  0.035
+3 3.0  0.129
+
+###lambda1>lambda2 cv eps=n^(-2/7)/3
+#N3
+#n=200
+d reject
+1 2.0  0.034
+2 3.5  0.639
+
+### lam1 = 10 * lam2
+#N2
+1 2.0  0.006
+2 2.4  0.028
+3 3.0  0.126
+
+#N3
+#n=200
+3.5  0.535
 ###### lambda performance about testsize
 ##### about the claw
 ##### add new mixuture with endpoint mode

@@ -1,5 +1,5 @@
 #################################################
-## lamnda1 >= lambda2
+## lamnda1 > lambda2
 #################################################
 library("splines2")
 library("quadprog")
@@ -234,7 +234,7 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,ep
   lam_set1 = 10^(-3:5)
   lam_set2 = 10^(-5:5)
   ans1=umfit(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam1,eps=eps, cv=cv, fold_assignments=fold_assignments, lam_set=lam_set1)
-  lam_set2=lam_set2[lam_set2<=ans1$lam]
+  lam_set2=lam_set2[lam_set2<ans1$lam]
   ans2=bmfit(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam2,cv=cv,fold_assignments=fold_assignments,lam_set=lam_set2)
   t1=as.numeric((ans1$crit-ans2$crit))
   #t2=as.numeric((ans1$crit-ans2$crit)/abs(ans1$crit))

@@ -3594,57 +3594,11 @@ power_by_d_n2
 
 
 
-nsim <- 600
-n <- 200
-B <- 400
-alpha <- 0.05
-d_values <- c(2,2.5)
-#d_values <- c(2, 2.5, 3.5)
-nknots <- round(6*n^(1/7))
-ncores <- max(1, parallel::detectCores()-1)
-cl <- parallel::makeCluster(ncores)
-registerDoParallel(cl)
-t1 <- Sys.time()
-sim_result <- foreach(
-  r = seq_len(nsim),
-  .combine = "rbind",
-  .packages = c("splines2", "quadprog"),
-  .options.RNG = 123
-) %dorng% {
-  z <- runif(n)
-  x <- rnorm(n)
-  x[z>0.8] <- rnorm(sum(z>0.8),0,9)
-  do.call(rbind, lapply(d_values, function(d) {
-    x[z<0.4] <- x[z<0.4] + d
-    ans <- bmodetest(
-      x,
-      B = B,
-      eps = 0,
-      nknots = nknots,
-      cv = TRUE,
-      parallel = FALSE
-    )
-    data.frame(
-      r = r,
-      d = d,
-      lam1 = ans$lam1,
-      lam2 = ans$lam2,
-      pvalue = ans$pvalue,
-      reject = as.numeric(ans$pvalue < alpha)
-    )
-  }))
-}
-elapsed <- difftime(Sys.time(), t1, units = "hours")
-parallel::stopCluster(cl)
-foreach::registerDoSEQ()
-power_by_d_n2 <- aggregate(reject ~ d, data = sim_result, FUN = mean)
-elapsed
-power_by_d_n2
-powerd2 = sim_result%>% filter(d==2)
 
 
 
-nsim <- 100
+
+nsim <- 1000
 n <- 800
 B <- 400
 alpha <- 0.05
@@ -3687,5 +3641,135 @@ parallel::stopCluster(cl)
 foreach::registerDoSEQ()
 power_by_d_n2 <- aggregate(reject ~ d, data = sim_result, FUN = mean)
 elapsed
-power_by_d_n2
 
+
+nsim <- 500
+n <- 200
+B <- 400
+alpha <- 0.05
+#d_values <- c(2, 2.4, 3.5)
+d_values <- c(0.5, 1, 2)
+nknots <- round(6*n^(1/7))
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+t1 <- Sys.time()
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog"),
+  .options.RNG = 1234
+) %dorng% {
+  z <- runif(n)
+  x <- rexp(n,3)
+  do.call(rbind, lapply(d_values, function(d) {
+    x[z<0.7] <- rgamma(sum(z<0.7),shape = 3*d+1, rate = 3)
+    ans <- bmodetest(
+      x,
+      B = B,
+      lower = 0,
+      eps = 0,
+      nknots = nknots,
+      parallel = FALSE
+    )
+    data.frame(
+      r = r,
+      d = d,
+      lam1 = ans$lam1,
+      lam2 = ans$lam2,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < alpha)
+    )
+  }))
+}
+elapsed <- difftime(Sys.time(), t1, units = "hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+power_by_d_n2 <- aggregate(reject ~ d, data = sim_result, FUN = mean)
+elapsed
+power_by_d_n2 
+
+### three normal test size, cv two lambda
+nsim <- 1000
+n <- 200
+B <- 400
+alpha <- 0.05
+d_values <- c(2,3.5)
+nknots <- round(6*n^(1/7))
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+t1 <- Sys.time()
+sim_result <- foreach(r = seq_len(nsim), .combine = "rbind", .packages = c("splines2", "quadprog"), .options.RNG = 123) %dorng% {
+  z <- runif(n)
+  x <- rnorm(n)
+  x[z>0.8] <- rnorm(sum(z>0.8),0,9)
+  do.call(rbind, lapply(d_values, function(d) {
+    x[z<0.4] <- x[z<0.4] + d
+    ans <- bmodetest(
+      x, B = B, eps = 1/3, nknots = nknots, parallel = FALSE,
+      lam1 = NULL,
+      cv = TRUE
+    )
+    data.frame(
+      r = r,
+      d = d,
+      lam1 = ans$lam1,
+      lam2 = ans$lam2,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < alpha)
+    )
+  }))
+}
+elapsed <- difftime(Sys.time(), t1, units = "hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+power_by_d <- aggregate(reject ~ d, data = sim_result, FUN = mean)
+elapsed ##three lam test size same fixed lambda:4hrs
+power_by_d
+
+
+
+reject800 <- sim_result %>% filter(pvalue<0.05 & d==2)
+table(reject800$lam1,reject800$lam2)
+accept800 <- sim_result %>% filter(pvalue>=0.05 & d==2)
+table(accept800$lam1,accept800$lam2)
+sim_result800 <- sim_result
+
+
+nsim <- 1000
+n <- 200
+B <- 400
+alpha <- 0.05
+d_values <- c(2,2.4,3)
+nknots <- round(6*n^(1/7))
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+t1 <- Sys.time()
+sim_result <- foreach(r = seq_len(nsim), .combine = "rbind", .packages = c("splines2", "quadprog"), .options.RNG = 123) %dorng% {
+  z <- runif(n)
+  x <- rnorm(n)
+  do.call(rbind, lapply(d_values, function(d) {
+    x[z<0.4] <- x[z<0.4] + d
+    ans <- bmodetest(
+      x, B = B, eps = 0, nknots = nknots, parallel = FALSE,
+      lam1 = NULL,
+      cv = TRUE
+    )
+    data.frame(
+      r = r,
+      d = d,
+      lam1 = ans$lam1,
+      lam2 = ans$lam2,
+      pvalue = ans$pvalue,
+      reject = as.numeric(ans$pvalue < alpha)
+    )
+  }))
+}
+elapsed <- difftime(Sys.time(), t1, units = "hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+power_by_d <- aggregate(reject ~ d, data = sim_result, FUN = mean)
+elapsed ##three lam test size same fixed lambda:4hrs
+power_by_d
