@@ -453,20 +453,10 @@ modet <- function(yb,kn,amatl1,amatl2,hmat,slopes,b0,wmat,DtD,bspl,av1,bp,lam1,l
 }
 
 ###### examples ##############
-###### two fixed lambda ######
 n = 100
-x = benchden::rberdev(n, dnum=23)
-ans=bmodetest(x,B=400,lam1=.1,lam2=10,cv=FALSE,parallel = TRUE)
-hist(x,xlim = range(ans$xp),ylim=c(0,max(ans$fhat1,ans$fhat2,dberdev(ans$xp,dnum=23))),freq=FALSE,breaks=30)
-lines(ans$xp,ans$fhat1,col=2)
-lines(ans$xp,ans$fhat2,col=3)
-lines(ans$xp,dberdev(ans$xp,dnum=23),lty=2)
-rug(ans$kn)
-c(ans$lam1,ans$lam2)
-ans$pvalue
+# ncores = max(1, detectCores() - 1)
+# registerDoParallel(ncores)
 
-######### cross validation for unimodal and bimodal fit ########
-n = 100
 x = benchden::rberdev(n, dnum=23)
 ans=bmodetest(x,B=100,parallel = TRUE)
 hist(x,xlim = range(ans$xp),ylim=c(0,max(ans$fhat1,ans$fhat2,dberdev(ans$xp,dnum=23))),freq=FALSE,breaks=30)
@@ -476,4 +466,7 @@ lines(ans$xp,dberdev(ans$xp,dnum=23),lty=2)
 rug(ans$kn)
 c(ans$lam1,ans$lam2)
 ans$pvalue
+
+#stopImplicitCluster()
+
 
