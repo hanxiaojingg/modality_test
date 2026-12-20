@@ -1,8 +1,10 @@
+#### 1. test on different eps vs other methods #####
+######### cv to choose lambda2 #########
+######### set lambda1 = lambda2 ########
 ## eps = 0, 0.01, 0.02 * n^(-1/7)
-## nloop = 1000
+## nloop = 1000 nknots = 6*n^(1/7)
 
-## two normal
-## n = 200
+## N2 n = 200
   method    `d=2`  `d=2.4`  `d=3`   `d=3.5``d=4`
 1 Our0    0.0360  0.0400   0.174     0.532 0.881
 2 Our0.01 0.0320  0.0450   0.179     0.539 0.882
@@ -14,7 +16,7 @@
 8 CH      0.079   0.165    0.462     0.814 0.974
 9 ACR     0.047   0.069    0.255     0.661 0.943
 
-## n = 800
+## N2 n = 800
   method    `d=2` `d=2.4` `d=3`
 1 Our0    0.0300  0.0410  0.353
 2 Our0.01 0.0280  0.0430  0.367
@@ -26,8 +28,7 @@
 8 CH      0.0820  0.151   0.782
 9 ACR     0.0430  0.0580  0.542
 
-## three normal
-## n = 200
+## N3 n = 200
  method  `d=2` `d=2.5` `d=3.5`
 1 Our0     0.04    0.08    0.63
 2 Our0.01  0.04    0.07    0.62
@@ -39,11 +40,7 @@
 8 CH       0.03    0.13    0.85
 9 ACR      0.08    0.2     0.89
 
-
-
-
-## two chisq
-## n = 200
+## X2 n = 200
   method  `d=15` `d=20` `d=25`
 1 Our0    0.0510  0.249  0.75 
 2 Our0.01 0.0530  0.247  0.769
@@ -55,7 +52,7 @@
 8 CH      0.216   0.683  0.983
 9 ACR     0.094   0.425  0.91 
 
-## n = 800 (nloop=200)
+## X2 n = 800 (nloop=200)
  method  `d=15` `d=17` `d=19`
 1 Our0    0.04   0.11     0.33
 2 Our0.01 0.0300 0.1      0.36
@@ -67,10 +64,30 @@
 8 CH      0.21   0.5      0.84
 9 ACR     0.07   0.27     0.64
 
+### findings: 
+### our test size is overall good, but the power is too low compared to some method
+### need to improve power without increase the test size
 
 
-## two chisq d = 20 (power)
-## n = 800, 6*n^(1/7), eps=0, nloop=1000
+
+############# 2. test on different lambda values ########
+####### no cross validation #######
+####### fixed same lambda1 and lambda2
+####### eps=0, nloop=1000 nknots=6*n^(1/7)
+## X2 d = 20 (power) n = 200
+lam reject
+1 1e-03  0.182
+2 1e-02  0.177
+3 1e-01  0.185
+4 1e+00  0.183
+5 1e+01  0.204
+6 1e+02  0.215
+7 1e+03  0.274
+8 1e+04  0.381
+9 1e+05  0.337
+cv 0.25
+
+## X2 d = 20 (power) n = 800
    lam  reject
 1 1e-03  0.509
 2 1e-02  0.511
@@ -82,23 +99,8 @@
 8 1e+04  0.814
 9 1e+05  0.934
 cv  0.6073333
-## two chisq d = 20 (power)
-## n = 200, 6*n^(1/7), eps=0, nloop=1000
-    lam reject
-1 1e-03  0.182
-2 1e-02  0.177
-3 1e-01  0.185
-4 1e+00  0.183
-5 1e+01  0.204
-6 1e+02  0.215
-7 1e+03  0.274
-8 1e+04  0.381
-9 1e+05  0.337
 
-cv 0.25
-
-## two chisq d = 15 (test size)
-## n = 200, 6*n^(1/7), eps=0, nloop=1000
+## X2 d = 15 (test size) n = 200
     lam reject
 1 1e-03  0.042
 2 1e-02  0.045
@@ -110,8 +112,7 @@ cv 0.25
 8 1e+04  0.026
 9 1e+05  0.006
 
-## two chisq d = 15 (test size)
-## n = 800, 6*n^(1/7), eps=0, nloop=1000
+## X2 d = 15 (test size) n = 800
    lam reject
 1 1e-03  0.039
 2 1e-02  0.038
@@ -123,8 +124,7 @@ cv 0.25
 8 1e+04  0.042
 9 1e+05  0.006
 
-## three normal d = 2
-## n = 200
+## N3 d = 2 (test size) n = 200
 lam reject
 1 1e-02  0.029
 2 1e-01  0.031
@@ -136,8 +136,7 @@ lam reject
 8 1e+05  0.365
 9 1e+06  0.360
 
-## three normal d = 3.5
-## n = 200
+## N3 d = 3.5 (power) n = 200
 lam reject
 1 1e-03  0.480
 2 1e-02  0.481
@@ -149,12 +148,10 @@ lam reject
 8 1e+04  0.688
 9 1e+05  0.377
 
-## three normal d = 3
-## n = 200
+## N3 d = 3 (power) n = 200
 cv = 0.347
 
-## three normal d = 3.5
-## n = 800
+## N3 d = 3.5 (power) n = 800
 lam reject
 1 1e-03  0.986
 2 1e-02  0.986
@@ -166,8 +163,7 @@ lam reject
 8 1e+04  1.000
 9 1e+05  0.717
 
-## three normal d = 3
-## n = 800
+## N3 d = 3 (power) n = 800
 lam reject
 1 1e-03  0.563
 2 1e-02  0.565
@@ -179,8 +175,7 @@ lam reject
 8 1e+04  0.938
 9 1e+05  0.671
 
-## three normal d=2
-## n = 800
+## N3 d=2 (test size) n = 800
 lam reject
 1 1e-02  0.025
 2 1e-01  0.026
@@ -192,7 +187,7 @@ lam reject
 8 1e+05  0.785
 9 1e+06  0.723
 
-#two norm n=200 d=3
+## N2 n=200 (power) d=3
 lam reject
 1 1e-03  0.110
 2 1e-02  0.111
@@ -204,8 +199,7 @@ lam reject
 8 1e+04  0.172
 9 1e+05  0.010
 
-
-# two norm n=200 d=3.5
+## N2 n=200 (power) d=3.5
 lam reject
 1 1e-03  0.387
 2 1e-02  0.402
@@ -217,7 +211,7 @@ lam reject
 8 1e+04  0.681
 9 1e+05  0.200
 
-#two norm n=800 d=2.4
+## N2 n=800 (test size) d=2.4
 lam reject
 1 1e-02  0.029
 2 1e-01  0.027
@@ -229,9 +223,7 @@ lam reject
 8 1e+05  0.001
 9 1e+06  0.000
 
-
-####claw
-## n =200
+##claw n =200
 lam reject
 1 1e-04  0.451
 2 1e-03  0.453
@@ -245,8 +237,7 @@ lam reject
 8 1e+05  0.024
 9 1e+06  0.039
 
-####claw
-## n=800
+##claw n=800
 lam reject
 1   0  0.999
 1 1e-04  0.999
@@ -255,110 +246,115 @@ lam reject
 4 1e-01  0.999
 1   1      1
 
+#### findings:
+#### within certain range, larger lambda increases power and test size stays
+#### but different distribution has different 'optimal' lambda
+#### need to investiage lambda more
 
 
-
-
-#### cross validation for both fits, two lambdas
-##two norm 
-##n = 200
+#### 3. cross validation for both fits, use two lambdas ####
+#### nloop = 1000 nknots = 6*n^(1/7) eps=0
+## N2 n = 200
 d reject
 1 1.0  0.025
 2 2.4  0.042
 3 3.5  0.553
-##two norm 
-##n=800
+##N2 n=800
 1 2.0  0.020
 2 2.4  0.031
 3 3.0  0.397
-##three normal
-##n=800
+##N3 n=800
 d reject
 1 2.0  0.097
 2 2.4  0.114
 3 3.5  0.670
 
-#### cv lambdas, then use one lambda with smaller cv_crit
-### two norm 
-## n = 200
+### findings:
+### power increased a bit compared to previous methods
+### but test size for N3 is too big
+
+
+#### 4. cv to find lambdas, then use the lambda with smaller cv_crit for both fits ###
+#### nloop = 1000 nknots = 6*n^(1/7) eps=0
+### N2 n = 200
 d reject
 1 2.0  0.010
 2 2.4  0.031
 3 3.5  0.575
-## n=800
+## N2 n=800
 1 2.0  0.007
 2 2.4  0.029
 3 3.0  0.420
-## three norm
-## n=200
+## N3 n=200
 1 2.0  0.200
 2 2.5  0.165
 3 3.5  0.651
-## n=800
+## N3 n=800
 1 2.0  0.307
 2 2.5  0.181
 3 3.5  0.995
-## two chi
-## n=800
+## X2 n=800
 d reject
 1 15  0.020
 2 17  0.070
 3 19  0.347
 
+### findings:
+### power is slightly bigger than simulation study #1
+### but the test size for N3 is way too big!!
 
-###three normal
-### same fixed lambda
-##n=800
+
+##### 5. double check the test size when using a fixed lambda for both fits
+###N3 n=800
 lam reject
 1 1e-03  0.044
 2 1e+00  0.042
 3 1e+02  0.034
-### fixed two lambdas
 
-###lambda1>lambda2 cv
-## N3
-## n=800
+### findings: fixed lambda should not make the test size that big, how come the simulation study #4 have such big test size?
+
+
+#### 6. use cv to find lambda1, then select lambda2 using cv from the candidate set smaller than lambda2, so the selected lambda2 is strictly smaller than lambda1
+## N3 n=800
 2  0.045
 3  0.613
 3.5  0.997
-## n=200
+## N3 n=200
 2  0.029
 3  0.193
 3.5  0.532
 
-#N2
-##n=800
-1 2.0  0.025
-2 2.4  0.022
-3 3.0  0.307
-##n=200
+## N2 n=800
+2.0  0.025
+2.4  0.022
+3.0  0.307
+## N2 n=200
 d reject
-1 2.0  0.010
-2 2.4  0.035
-3 3.0  0.129
+2.0  0.010
+2.4  0.035
+3.0  0.129
+
+###findings:
+### test size is good! but the power is lower than simulation study #1
 
 ###lambda1>lambda2 cv eps=n^(-2/7)/3
-#N3
-#n=200
+#N3 n=200
 d reject
 1 2.0  0.034
 2 3.5  0.639
 
-### lam1 = 10 * lam2
-#N2
+###### 7. use cv to select lambda1, then choose lambda2 = 0.1*lambda1 without cv
+## N2 n=200
 1 2.0  0.006
 2 2.4  0.028
 3 3.0  0.126
-
-#N3
-#n=200
+#N3 n=200
 3.5  0.535
-###### lambda performance about testsize
-##### about the claw
-##### add new mixuture with endpoint mode
+
+###findings: the power is even smaller
 
 
-
+###### 8. use cv to select lambda1, then choose lambda2 = C*lambda1 without cv, restricted CV means cv selects lambda1 and cv selects lambda2 < lambda1
 n dist      d type  `C=0.1` `C=0.2` `Restricted CV`
 1   200 CL     NA   Power   0.413   0.404           0.454
 2   200 N2      2.4 Size    0.025   0.024           0.025
@@ -367,3 +363,55 @@ n dist      d type  `C=0.1` `C=0.2` `Restricted CV`
 5   200 N3      3.5 Power   0.524   0.551           0.521
 6   200 X2     15   Size    0.028   0.031           0.035
 7   200 X2     20   Power   0.171   0.198           0.169
+
+n dist      d type  `C=0.1` `C=0.2` `Restricted CV`
+1   800 N2      2.4 Size    0.018   0.02            0.02 
+2   800 N3      2   Size    0.053   0.073           0.054
+3   800 X2     15   Size    0.025   0.026           0.027
+
+n dist      d type  `C=1`
+1   800 N2      2.4 Size  0.028
+2   800 N3      2   Size  0.35 
+3   800 X2     15   Size  0.026
+
+## add epsilon esp=0.1*(-2/7)
+n dist      d type  `C=0.1` `C=0.2` `Restricted CV`
+1   800 N2      2.4 Size    0.02    0.029           0.027
+2   800 N3      2   Size    0.066   0.102           0.064
+3   800 X2     15   Size    0.017   0.02            0.025
+
+### findings:
+### the test size is okay when C is small or restricted CV, but power is low
+### make lambda2 = cv selected lambda1 not work, the tes size for N3 is too big
+### tried add eps to make power larger, but test size got inflated for N3
+
+
+#### 9. cv selects lambda2, then make lamda1=C*lambda2 without cv
+n dist      d type  `C=10` `C=50` `Restricted CV`
+1   800 N2      2.4 Size   0.108  0.314           0.108
+2   800 N3      2   Size   0.482  0.688           0.478
+3   800 X2     15   Size   0.31   0.58            0.306
+
+### finding: rediculously large test size
+
+###### 10. move back to restricted CV (lambda2 < lambda1) using wider range of candidates:lam 10^(-3:6)  (nloop=500)
+n dist      d type  `Restricted CV`
+1   800 CL     NA   Power           1    
+2   800 N2      2.4 Size            0.022
+3   800 N2      3.5 Power           0.94 
+4   800 N3      2   Size            0.05 
+5   800 N3      3.5 Power           0.994
+6   800 X2     15   Size            0.032
+7   800 X2     20   Power           0.472
+
+n dist      d type  `Restricted CV`
+1   200 CL     NA   Power           0.456
+2   200 N2      2.4 Size            0.025
+3   200 N2      3.5 Power           0.447
+4   200 N3      2   Size            0.03 
+5   200 N3      3.5 Power           0.525
+6   200 X2     15   Size            0.041
+7   200 X2     20   Power           0.172
+
+#### findings:
+#### test size is good, the power is slightly bigger, but still very low

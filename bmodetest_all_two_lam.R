@@ -231,8 +231,8 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=
   DtD = crossprod(D)
   DtD = DtD/max(abs(DtD))
   fold_assignments = sample(rep(1:10, length.out=n))
-  lam_set1 = 10^(-3:5)
-  lam_set2 = 10^(-5:5)
+  lam_set1 = 10^(-3:7)
+  lam_set2 = 10^(-5:6)
   ans1=umfit(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam1,eps=eps, cv=cv, fold_assignments=fold_assignments, lam_set=lam_set1)
   if(is.null(C)){
     # Method 1: Restricted CV for bimodal fit
@@ -240,7 +240,7 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=
     ans2 = bmfit(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam2,cv=cv,fold_assignments=fold_assignments,lam_set=lam_set2)
   }else{
     # Method 2: Lambda2 = C * lambda1
-    stopifnot(length(C)==1, is.finite(C), C>0, C<1)
+    stopifnot(length(C)==1, is.finite(C), C>0)
     lam2 = C*ans1$lam
     ans2 = bmfit(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam2,cv=FALSE)
   }
