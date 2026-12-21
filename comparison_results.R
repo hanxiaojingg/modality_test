@@ -435,3 +435,6 @@ n dist      d       type    prej median_lam1 median_lam2 median_ratio lam1_great
 5   200 N3      3.5 Power 0.638          100        1000            1            0.382            0.606                  0.134
 6   200 X2     15   Size  0.0400        1000        1000            1            0.638            0.738                  0.214
 7   200 X2     20   Power 0.238         1000        1000            1            0.616            0.712                  0.112
+
+
+

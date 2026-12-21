@@ -385,3 +385,161 @@ power_table <- sim_summary %>%
 
 power_table
 
+
+
+n <- 800
+d <- 2
+nsim <- 3
+B <- 400
+eps <- 0
+nknots <- round(6*n^(1/7))
+lam_values <- c(1, 100, 200, 300, 500, 1000, 10000)
+
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+
+t1 <- Sys.time()
+sim12 <- foreach(
+  r = seq_len(nsim),
+  .packages = c("splines2", "quadprog"),
+  .export = c("bmodetest", "umfit", "bmfit", "modet"),
+  .options.RNG = 1234
+) %dorng% {
+  # Generate N3 under the null
+  z <- runif(n)
+  x <- rnorm(n, 0, 1)
+  x[z < 0.4] <- rnorm(sum(z < 0.4), d, 1)
+  x[z > 0.8] <- rnorm(sum(z > 0.8), 0, 9)
+  boot_seed <- sample.int(1e8, 1)
+  fits <- lapply(lam_values, function(lam){
+    set.seed(boot_seed)
+    ans <- bmodetest(
+      x,
+      B = B,
+      lam1 = lam,
+      lam2 = lam,
+      eps = eps,
+      nknots = nknots,
+      cv = FALSE,
+      parallel = FALSE
+    )
+    list(
+      lam = lam,
+      xp = ans$xp,
+      fhat1 = ans$fhat1,
+      fhat2 = ans$fhat2,
+      kn = ans$kn,
+      crit = ans$crit,
+      statistic = ans$statistic,
+      tb = ans$tb,
+      pvalue = ans$pvalue
+    )
+  })
+  names(fits) <- as.character(lam_values)
+  list(
+    r = r,
+    x = x,
+    fits = fits
+  )
+}
+elapsed <- difftime(Sys.time(), t1, units="hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+elapsed
+saveRDS(sim12, "sim12_N3_fixed_lambda.rds")
+sim12_result <- bind_rows(lapply(sim12, function(res){
+  bind_rows(lapply(res$fits, function(fit){
+    data.frame(
+      r = res$r,
+      lam = fit$lam,
+      crit1 = fit$crit[1],
+      crit2 = fit$crit[2],
+      statistic = fit$statistic,
+      pvalue = fit$pvalue,
+      reject = as.numeric(fit$pvalue < 0.05)
+    )
+  }))
+}))
+sim12_summary <- sim12_result %>%
+  group_by(lam) %>%
+  summarise(
+    nsim = n(),
+    prej = mean(reject),
+    mean_stat = mean(statistic),
+    median_stat = median(statistic),
+    median_pvalue = median(pvalue),
+    .groups = "drop"
+  )
+
+sim12_summary
+
+dN3 <- function(x, d = 2){
+  0.4*dnorm(x, 0, 1) +
+    0.4*dnorm(x, d, 1) +
+    0.2*dnorm(x, 0, 9)
+  
+}
+plot_sim12 <- function(r, xlim = NULL){
+  res <- sim12[[r]]
+  oldpar <- par(mfrow=c(2, 4), mar=c(3, 3, 3, 1))
+  on.exit(par(oldpar))
+  for(fit in res$fits){
+    xp <- fit$xp
+    ftrue <- dN3(xp, d=2)
+    ylim <- c(0, max(ftrue, fit$fhat1, fit$fhat2))
+    plot(
+      xp, ftrue,
+      type = "l",
+      lwd = 2,
+      col = "black",
+      ylim = ylim,
+      xlim = if(is.null(xlim)) range(xp) else xlim,
+      xlab = "x",
+      ylab = "Density",
+      main = paste0(
+        "lambda=", fit$lam,
+        "\np=", round(fit$pvalue, 3)
+      )
+    )
+    lines(xp, fit$fhat1, col="blue", lwd=2)
+    lines(xp, fit$fhat2, col="red", lwd=2)
+    rug(fit$kn, col="darkgreen")
+    legend(
+      "topright",
+      legend=c("True", "Unimodal", "Bimodal"),
+      col=c("black", "blue", "red"),
+      lty=1,
+      cex=0.7,
+      bty="n"
+    )
+  }
+}
+plot_sim12(1)
+# Zoom into the central region
+plot_sim12(1, xlim=c(-5, 7))
+# Examine another sample
+plot_sim12(10)
+
+pvalue_wide <- sim12_result %>%
+  select(r, lam, pvalue) %>%
+  pivot_wider(
+    names_from = lam,
+    values_from = pvalue,
+    names_prefix = "lam"
+  )
+
+interesting <- pvalue_wide %>%
+  filter(
+    lam100 >= 0.05,
+    lam1000 < 0.05
+  )
+
+interesting
+
+
+
+
+
+
+
