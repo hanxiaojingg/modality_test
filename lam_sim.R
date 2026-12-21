@@ -389,7 +389,7 @@ power_table
 
 n <- 800
 d <- 2
-nsim <- 3
+nsim <- 300
 B <- 400
 eps <- 0
 nknots <- round(6*n^(1/7))
@@ -429,6 +429,10 @@ sim12 <- foreach(
       xp = ans$xp,
       fhat1 = ans$fhat1,
       fhat2 = ans$fhat2,
+      loss1 = ans$loss1,
+      loss2 = ans$loss2, 
+      pen1 = ans$pen1,
+      pen2 = ans$pen2,
       kn = ans$kn,
       crit = ans$crit,
       statistic = ans$statistic,
@@ -447,7 +451,8 @@ elapsed <- difftime(Sys.time(), t1, units="hours")
 parallel::stopCluster(cl)
 foreach::registerDoSEQ()
 elapsed
-saveRDS(sim12, "sim12_N3_fixed_lambda.rds")
+
+#saveRDS(sim12, "sim12_N3_fixed_lambda.rds")
 sim12_result <- bind_rows(lapply(sim12, function(res){
   bind_rows(lapply(res$fits, function(fit){
     data.frame(
