@@ -696,3 +696,63 @@ bias_var %>%
   theme_bw()
 
 
+lam_plot <- c(1, 100, 300, 1000, 10000)
+
+mean_fits <- bind_rows(lapply(lam_plot, function(lam){
+  
+  fmat <- sapply(sim12, function(res){
+    
+    fit <- res$fits[[as.character(lam)]]
+    
+    approx(
+      x = fit$xp,
+      y = as.numeric(fit$fhat1),
+      xout = xp_common,
+      yleft = 0,
+      yright = 0
+    )$y
+  })
+  
+  fmean <- rowMeans(fmat)
+  ftrue <- dN3(xp_common, d=2)
+  
+  data.frame(
+    x = xp_common,
+    lam = lam,
+    fmean = fmean,
+    ftrue = ftrue,
+    bias = fmean - ftrue
+  )
+}))
+
+ggplot(mean_fits, aes(x=x)) +
+  geom_line(
+    aes(y=ftrue),
+    color="black",
+    linewidth=1
+  ) +
+  geom_line(
+    aes(y=fmean, color=factor(lam)),
+    linewidth=0.8
+  ) +
+  coord_cartesian(xlim=c(-5, 7)) +
+  labs(
+    y="Density",
+    color="Lambda"
+  ) +
+  theme_bw()
+ggplot(mean_fits, aes(
+  x=x,
+  y=bias,
+  color=factor(lam)
+)) +
+  geom_line(linewidth=0.8) +
+  geom_hline(yintercept=0, linetype=2) +
+  coord_cartesian(xlim=c(-5, 7)) +
+  labs(
+    y="Pointwise bias",
+    color="Lambda"
+  ) +
+  theme_bw()
+
+
