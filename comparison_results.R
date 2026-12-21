@@ -399,10 +399,10 @@ n dist      d type  `Restricted CV`
 1   800 CL     NA   Power           1    
 2   800 N2      2.4 Size            0.022
 3   800 N2      3.5 Power           0.94 
-4   800 N3      2   Size            0.05 
-5   800 N3      3.5 Power           0.994
+4   800 N3      2   Size            0.034
+5   800 N3      3.5 Power           0.992
 6   800 X2     15   Size            0.032
-7   800 X2     20   Power           0.472
+7   800 X2     20   Power           0.47 
 
 n dist      d type  `Restricted CV`
 1   200 CL     NA   Power           0.456
@@ -415,3 +415,23 @@ n dist      d type  `Restricted CV`
 
 #### findings:
 #### test size is good, the power is slightly bigger, but still very low
+#
+
+### 11. cv for both fits 10^(-5:6) nloop=500
+n dist      d       type   prej median_lam1 median_lam2 median_ratio lam1_greater_100  lam2_greater_100 lam1_greater_than_lam2
+1   800 CL     NA   Power 1              0.1           1            1            0                0                      0.258
+2   800 N2      2.4 Size  0.026       1000          1000            1            0.75             0.82                   0.222
+3   800 N2      3.5 Power 0.956       1000          1000            1            0.552            0.81                   0.072
+4   800 N3      2   Size  0.188       1000          1000            1            0.664            0.724                  0.266
+5   800 N3      3.5 Power 0.992        100          1000           10            0.18             0.53                   0.066
+6   800 X2     15   Size  0.0240      1000          1000            1            0.656            0.732                  0.18 
+7   800 X2     20   Power 0.618       1000          1000            1            0.65             0.756                  0.098
+
+n dist      d       type    prej median_lam1 median_lam2 median_ratio lam1_greater_100 lam2_greater_100 lam1_greater_than_lam2
+1   200 CL     NA   Power 0.434            1           1            1            0.062            0.056                  0.334
+2   200 N2      2.4 Size  0.026         1000        1000            1            0.716            0.75                   0.332
+3   200 N2      3.5 Power 0.558         1000        1000            1            0.584            0.722                  0.17 
+4   200 N3      2   Size  0.092        10000        1000            1            0.738            0.794                  0.362
+5   200 N3      3.5 Power 0.638          100        1000            1            0.382            0.606                  0.134
+6   200 X2     15   Size  0.0400        1000        1000            1            0.638            0.738                  0.214
+7   200 X2     20   Power 0.238         1000        1000            1            0.616            0.712                  0.112

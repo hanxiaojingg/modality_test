@@ -26,7 +26,7 @@ generate_data <- function(n, dist, d){
   }else if(dist == "N3"){
     x <- rnorm(n,0,1)
     x[z<0.4] <- rnorm(sum(z<0.4),d,1)
-    x[z>0.8] <- rnorm(sum(z>0.8),d,9)
+    x[z>0.8] <- rnorm(sum(z>0.8),0,9)
   }else if(dist == "X2"){
     x <- rchisq(n, df=5)
     x[z < 0.5] <- rchisq(sum(z < 0.5), df=d)
@@ -135,8 +135,8 @@ all(lambda_check$n_unique_lam1 == 1)
 
 
 #####cv for lam2 first
-nsim <- 1000
-n <- 200
+nsim <- 500
+n <- 800
 B <- 400
 alpha <- 0.05
 eps <- 0
@@ -157,7 +157,7 @@ generate_data <- function(n, dist, d){
   }else if(dist == "N3"){
     x <- rnorm(n,0,1)
     x[z<0.4] <- rnorm(sum(z<0.4),d,1)
-    x[z>0.8] <- rnorm(sum(z>0.8),d,9)
+    x[z>0.8] <- rnorm(sum(z>0.8),0,9)
   }else if(dist == "X2"){
     x <- rchisq(n, df=5)
     x[z < 0.5] <- rchisq(sum(z < 0.5), df=d)
@@ -266,4 +266,122 @@ all(lambda_check$n_unique_lam2 == 1)
 n3lam=sim_result%>%filter(dist=="N3")
 
 table(n3lam[n3lam$reject==0,'lam1'],n3lam[n3lam$reject==0,'lam2'])
+
+pp=sim_result%>%filter(type=="Power")
+sum(pp$lam2>100)
+
+
+
+##### two cv lambdas
+nsim <- 500
+n <- 200
+B <- 400
+alpha <- 0.05
+eps <- 0
+nknots <- round(6*n^(1/7))
+scenarios <- data.frame(
+  dist = c("N2", "N2", "N3", "N3","X2", "X2", "CL"),
+  d = c(2.4, 3.5, 2, 3.5, 15, 20, NA),
+  #d = c(2.4, 3, 2, 3, 15, 20, NA),
+  type = c("Size", "Power", "Size", "Power","Size", "Power", "Power")
+)
+
+generate_data <- function(n, dist, d){
+  z <- runif(n)
+  if(dist == "N2"){
+    x <- rnorm(n) + d*(z < 0.4)
+  }else if(dist == "N3"){
+    x <- rnorm(n,0,1)
+    x[z<0.4] <- rnorm(sum(z<0.4),d,1)
+    x[z>0.8] <- rnorm(sum(z>0.8),0,9)
+  }else if(dist == "X2"){
+    x <- rchisq(n, df=5)
+    x[z < 0.5] <- rchisq(sum(z < 0.5), df=d)
+  }else if(dist == "CL"){
+    x <- benchden::rberdev(n, dnum=23)
+  }else{
+    stop("Unknown distribution")
+  }
+  return(x)
+}
+#scenarios=scenarios[c(1,3,5),]
+ncores <- max(1, parallel::detectCores() - 1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+t1 <- Sys.time()
+sim_result <- foreach(
+  r = seq_len(nsim),
+  .combine = "rbind",
+  .packages = c("splines2", "quadprog","benchden"),
+  .options.RNG = 1234
+) %dorng% {
+  do.call(rbind, lapply(seq_len(nrow(scenarios)), function(j){
+    dist <- scenarios$dist[j]
+    d <- scenarios$d[j]
+    type <- scenarios$type[j]
+    x <- generate_data(n, dist, d)
+    # Same CV folds and initial bootstrap RNG
+    # across all methods for this sample
+    fit_seed <- sample.int(1e8, 1)
+    do.call(rbind, lapply(seq_along(C_values), function(k){
+      set.seed(fit_seed)
+      ans <- bmodetest(
+        x,
+        lower = if(dist == "X2") 0 else NULL,
+        B = B,
+        eps = eps,
+        nknots = nknots,
+        cv = TRUE,
+        parallel = FALSE
+      )
+      #stopifnot(ans$lam2 < ans$lam1)
+      data.frame(
+        r = r,
+        n = n,
+        dist = dist,
+        d = d,
+        type = type,
+        lam1 = ans$lam1,
+        lam2 = ans$lam2,
+        lam_ratio = ans$lam2/ans$lam1,
+        crit1 = ans$crit[1],
+        crit2 = ans$crit[2],
+        statistic = ans$statistic,
+        pvalue = ans$pvalue,
+        reject = as.numeric(ans$pvalue < alpha)
+      )
+    }))
+  }))
+}
+elapsed <- difftime(Sys.time(), t1, units="hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+
+elapsed
+
+sim_summary <- sim_result %>%
+  group_by(n, dist, d, type) %>%
+  summarise(
+    nsim = n(),
+    prej = mean(reject),
+    median_lam1 = median(lam1),
+    median_lam2 = median(lam2),
+    median_ratio = median(lam_ratio),
+    lam1_greater_100 = mean(lam1>100),
+    lam2_greater_100 = mean(lam2>100),
+    lam1_greater_than_lam2 = mean(lam1>lam2),
+    .groups = "drop"
+  )
+
+sim_summary
+
+power_table <- sim_summary %>%
+  select(n, dist, d, type, prej) %>%
+  pivot_wider(
+    names_from = method,
+    values_from = prej
+  ) %>%
+  mutate(across(all_of(method_names), ~round(.x, 3)))
+
+power_table
 
