@@ -642,4 +642,57 @@ ggplot(sim12_ise, aes(x=factor(lam), y=ise1)) +
   ) +
   theme_bw()
 
+xp_common <- seq(-40, 40, length.out=8001)
+dx <- diff(xp_common)[1]
+
+ftrue <- dN3(xp_common, d=2)
+
+bias_var <- bind_rows(lapply(lam_values, function(lam){
+  
+  fmat <- sapply(sim12, function(res){
+    
+    fit <- res$fits[[as.character(lam)]]
+    
+    approx(
+      x = fit$xp,
+      y = as.numeric(fit$fhat1),
+      xout = xp_common,
+      yleft = 0,
+      yright = 0
+    )$y
+  })
+  
+  fmean <- rowMeans(fmat)
+  
+  bias <- fmean - ftrue
+  
+  variance <- rowMeans((fmat - fmean)^2)
+  
+  data.frame(
+    lam = lam,
+    int_bias2 = sum(bias^2)*dx,
+    int_var = sum(variance)*dx,
+    mise = sum(bias^2 + variance)*dx
+  )
+}))
+
+bias_var
+
+bias_var %>%
+  pivot_longer(
+    cols = c(int_bias2, int_var),
+    names_to = "component",
+    values_to = "value"
+  ) %>%
+  ggplot(aes(x=factor(lam),
+             y=value,
+             fill=component)) +
+  geom_col() +
+  labs(
+    x="Lambda",
+    y="MISE decomposition",
+    fill="Component"
+  ) +
+  theme_bw()
+
 
