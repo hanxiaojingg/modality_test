@@ -545,6 +545,63 @@ interesting
 
 
 
+sim12_boot <- bind_rows(lapply(sim12, function(res){
+  
+  bind_rows(lapply(res$fits, function(fit){
+    
+    tb <- fit$tb
+    
+    crit95 <- if(length(tb) > 0){
+      as.numeric(quantile(tb, 0.95))
+    }else{
+      NA_real_
+    }
+    
+    data.frame(
+      r = res$r,
+      lam = fit$lam,
+      statistic = fit$statistic,
+      crit95 = crit95,
+      diff95 = fit$statistic - crit95,
+      prop_unimodal = if(length(tb) > 0){
+        mean(tb == -1000)
+      }else{
+        NA_real_
+      },
+      pvalue = fit$pvalue
+    )
+  }))
+}))
+sim12_boot_summary <- sim12_boot %>%
+  group_by(lam) %>%
+  summarise(
+    nboot = sum(!is.na(crit95)),
+    mean_stat = mean(statistic),
+    median_stat = median(statistic),
+    median_crit95 = median(crit95, na.rm=TRUE),
+    median_diff95 = median(diff95, na.rm=TRUE),
+    mean_prop_unimodal = mean(prop_unimodal, na.rm=TRUE),
+    .groups = "drop"
+  )
+
+sim12_boot_summary
+library(ggplot2)
+
+ggplot(sim12_boot, aes(x=factor(lam))) +
+  geom_boxplot(
+    aes(y=diff95),
+    outlier.size=0.5
+  ) +
+  geom_hline(
+    yintercept=0,
+    linetype=2,
+    color="red"
+  ) +
+  labs(
+    x="Lambda",
+    y="Observed statistic minus bootstrap critical value"
+  ) +
+  theme_bw()
 
 
 
