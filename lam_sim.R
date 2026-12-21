@@ -603,5 +603,43 @@ ggplot(sim12_boot, aes(x=factor(lam))) +
   ) +
   theme_bw()
 
+sim12_ise <- bind_rows(lapply(sim12, function(res){
+  
+  bind_rows(lapply(res$fits, function(fit){
+    
+    xp <- fit$xp
+    ftrue <- dN3(xp, d=2)
+    dx <- diff(xp)[1]
+    
+    data.frame(
+      r = res$r,
+      lam = fit$lam,
+      
+      ise1 = sum((fit$fhat1 - ftrue)^2)*dx,
+      ise2 = sum((fit$fhat2 - ftrue)^2)*dx,
+      
+      iae1 = sum(abs(fit$fhat1 - ftrue))*dx,
+      iae2 = sum(abs(fit$fhat2 - ftrue))*dx,
+      
+      pvalue = fit$pvalue
+    )
+  }))
+}))
+sim12_ise %>%
+  group_by(lam) %>%
+  summarise(
+    mean_ise1 = mean(ise1),
+    mean_ise2 = mean(ise2),
+    mean_iae1 = mean(iae1),
+    mean_iae2 = mean(iae2),
+    .groups = "drop"
+  )
+ggplot(sim12_ise, aes(x=factor(lam), y=ise1)) +
+  geom_boxplot() +
+  labs(
+    x="Lambda",
+    y="ISE of estimated unimodal density"
+  ) +
+  theme_bw()
 
 
