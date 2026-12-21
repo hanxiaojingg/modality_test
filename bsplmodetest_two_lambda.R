@@ -237,6 +237,12 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,ep
   DtD = DtD/max(abs(DtD))
   ans2=bmfit(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam2,cv=cv)
   ans1=umfit(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam1,eps=eps, cv=cv)
+  b1=ans1$bhat
+  b2=ans2$bhat
+  loss1=as.numeric(t(b1)%*%hmat%*%b1-2*sum(cvec*b1))
+  loss2=as.numeric(t(b2)%*%hmat%*%b2-2*sum(cvec*b2))
+  pen1=as.numeric(ans1$lam*n^(-1/7)*t(b1)%*%DtD%*%b1)
+  pen2=as.numeric(ans2$lam*n^(-1/7)*t(b2)%*%DtD%*%b2)
   t1=as.numeric((ans1$crit-ans2$crit))
   #t2=as.numeric((ans1$crit-ans2$crit)/abs(ans1$crit))
   fhat2=round(bp%*%ans2$bhat,6)
@@ -292,6 +298,12 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,ep
   ans$lam2=ans2$lam
   ans$kn=kn*sd
   ans$crit=c(ans1$crit,ans2$crit)
+  ans$loss1=loss1
+  ans$loss2=loss2
+  ans$pen1=pen1
+  ans$pen2=pen2
+  ans$loss_diff=loss1-loss2
+  ans$pen_diff=pen1-pen2
   ans
 }
 ##############
