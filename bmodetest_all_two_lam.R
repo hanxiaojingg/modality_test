@@ -20,7 +20,8 @@ library("multimode")
 #' @param parallel default = TRUE, whether use parallel for sampling
 ##############################################################
 
-bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,K=8,C=NULL, eps=0,epsrate=2/7,nknots=round(6*n^(1/7)),cv=TRUE, parallel=FALSE){
+bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=NULL, K=8,eps=0,epsrate=2/7,nknots=round(6*n^(1/7)),cv=TRUE, parallel=FALSE){
+
   sd = sd(x)
   y = x/sd
   #sd=1
@@ -231,8 +232,8 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,K=
   DtD = crossprod(D)
   DtD = DtD/max(abs(DtD))
   fold_assignments = sample(rep(1:10, length.out=n))
-  lam_set1 = 10^(-3:7)
-  lam_set2 = 10^(-5:6)
+  lam_set1 = 10^(-3:6)
+  lam_set2 = 10^(-5:5)
   ans1=umfit(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam1,eps=eps, cv=cv, fold_assignments=fold_assignments, lam_set=lam_set1)
   if(is.null(C)){
     # Method 1: Restricted CV for bimodal fit
