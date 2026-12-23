@@ -20,7 +20,7 @@ library("multimode")
 #' @param parallel default = TRUE, whether use parallel for sampling
 ##############################################################
 
-bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=NULL, eps=0,epsrate=2/7,nknots=round(6*n^(1/7)),cv=TRUE, parallel=FALSE){
+bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=NULL, K=8,eps=0,epsrate=2/7,nknots=round(6*n^(1/7)),cv=TRUE, parallel=FALSE){
   sd = sd(x)
   y = x/sd
   #sd=1
@@ -57,7 +57,7 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=
   ####add more knots on both sides
   if(s1<qy[1]){
     maxgap=max(qy[1]-s1,diff(qy))
-    k1= max(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(maxgap*8/(s2-s1)))
+    k1= max(floor(log((qy[1]-s1)/3/(qy[2]-qy[1])+1, 3/2) ), round(maxgap*K/(s2-s1)))
     if(k1<2){
       qy = c(qy,s1)
     }else{
@@ -70,7 +70,7 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=
   nknots = length(qy)
   if(s2>qy[nknots]){
     maxgap=max(s2-qy[nknots],diff(qy))
-    k2=max(floor(log((s2-qy[nknots])/3/(qy[nknots]-qy[nknots-1])+1, 3/2) ), round(maxgap*8/(s2-s1)))
+    k2=max(floor(log((s2-qy[nknots])/3/(qy[nknots]-qy[nknots-1])+1, 3/2) ), round(maxgap*K/(s2-s1)))
     if(k2<2){
       qy=c(qy,s2)
     }else{
@@ -231,8 +231,8 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=
   DtD = crossprod(D)
   DtD = DtD/max(abs(DtD))
   fold_assignments = sample(rep(1:10, length.out=n))
-  lam_set1 = 10^(-3:7)
-  lam_set2 = 10^(-5:6)
+  lam_set1 = 10^(-3:6)
+  lam_set2 = 10^(-5:5)
   ans1=umfit(y,kn,amatl1,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam1,eps=eps, cv=cv, fold_assignments=fold_assignments, lam_set=lam_set1)
   if(is.null(C)){
     # Method 1: Restricted CV for bimodal fit
