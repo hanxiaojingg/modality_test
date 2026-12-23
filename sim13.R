@@ -405,3 +405,11 @@ sim131_summary <- sim131_result %>%
   )
 
 sim131_summary
+
+sim131_result %>%
+  group_by(K) %>%
+  summarise(
+    median_lam1 = median(lam1),
+    
+    .groups = "drop"
+  )
