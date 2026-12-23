@@ -141,12 +141,13 @@ B <- 400
 alpha <- 0.05
 eps <- 0
 nknots <- round(6*n^(1/7))
-C_values <- c(NA_real_, 10, 50)
-C_values <- NA_real_
+C_values <- c(0.01,0.1,1,10,100)
+#C_values <- NA_real_
 method_names <- ifelse(is.na(C_values),"Restricted CV",paste0("C=", C_values))
 scenarios <- data.frame(
   dist = c("N2", "N2", "N3", "N3","X2", "X2", "CL"),
-  d = c(2.4, 3.5, 2, 3.5, 15, 20, NA),
+  #d = c(2.4, 3.5, 2, 3.5, 15, 20, NA),
+  d = c(2.4, 3, 2, 3, 15, 20, NA),
   type = c("Size", "Power", "Size", "Power","Size", "Power", "Power")
 )
 
@@ -273,19 +274,19 @@ sum(pp$lam2>100)
 
 
 ##### two cv lambdas
-nsim <- 500
-n <- 200
+nsim <- 2
+n <- 800
 B <- 400
 alpha <- 0.05
 eps <- 0
 nknots <- round(6*n^(1/7))
 scenarios <- data.frame(
   dist = c("N2", "N2", "N3", "N3","X2", "X2", "CL"),
-  d = c(2.4, 3.5, 2, 3.5, 15, 20, NA),
-  #d = c(2.4, 3, 2, 3, 15, 20, NA),
+  #d = c(2.4, 3.5, 2, 3.5, 15, 20, NA),
+  d = c(2.4, 3, 2, 3, 15, 20, NA),
   type = c("Size", "Power", "Size", "Power","Size", "Power", "Power")
 )
-
+C_values <- c(0.01,0.1,10, 100)
 generate_data <- function(n, dist, d){
   z <- runif(n)
   if(dist == "N2"){
@@ -330,6 +331,7 @@ sim_result <- foreach(
         lower = if(dist == "X2") 0 else NULL,
         B = B,
         eps = eps,
+        C=C,
         nknots = nknots,
         cv = TRUE,
         parallel = FALSE
@@ -338,15 +340,12 @@ sim_result <- foreach(
       data.frame(
         r = r,
         n = n,
+        C=C,
         dist = dist,
         d = d,
         type = type,
         lam1 = ans$lam1,
         lam2 = ans$lam2,
-        lam_ratio = ans$lam2/ans$lam1,
-        crit1 = ans$crit[1],
-        crit2 = ans$crit[2],
-        statistic = ans$statistic,
         pvalue = ans$pvalue,
         reject = as.numeric(ans$pvalue < alpha)
       )
@@ -360,7 +359,7 @@ foreach::registerDoSEQ()
 elapsed
 
 sim_summary <- sim_result %>%
-  group_by(n, dist, d, type) %>%
+  group_by(n, dist, d, type,C) %>%
   summarise(
     nsim = n(),
     prej = mean(reject),

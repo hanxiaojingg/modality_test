@@ -113,52 +113,35 @@ library(doParallel)
 library(doRNG)
 library(dplyr)
 
-nsim <- length(sim12)
+nsim <- 300
 B <- 400
 alpha <- 0.05
-
 n <- 800
 nknots <- round(6*n^(1/7))
-
 lam_test <- 1000
-
 method_names <- c(
   "A: lam0=1000",
   "B: lam0=100",
   "C: lam0=1",
   "D: Oracle"
 )
-
 lam0_values <- c(1000, 100, 1, NA_real_)
-
 ncores <- max(1, parallel::detectCores()-1)
-
 cl <- parallel::makeCluster(ncores)
 registerDoParallel(cl)
-
 t1 <- Sys.time()
-
 sim13 <- foreach(
   r = seq_len(nsim),
   .combine = "rbind",
   .packages = c("splines2", "quadprog"),
-  .export = c(
-    "bmodetest", "umfit", "bmfit",
-    "modet", "pN3"
-  ),
   .options.RNG = 1234
 ) %dorng% {
-  
   # Reuse observed sample from Study 12
   x <- sim12[[r]]$x
-  
   # Common random numbers across methods
   boot_seed <- sample.int(1e8, 1)
-  
   do.call(rbind, lapply(seq_along(method_names), function(j){
-    
     set.seed(boot_seed)
-    
     ans <- bmodetest(
       x,
       B = B,
@@ -171,77 +154,60 @@ sim13 <- foreach(
       cv = FALSE,
       parallel = FALSE
     )
-    
     tb <- ans$tb
-    
     crit95 <- if(length(tb) > 0){
       as.numeric(quantile(tb, 0.95))
     }else{
       NA_real_
     }
-    
     prop_unimodal <- if(length(tb) > 0){
       mean(tb == -1000)
     }else{
       NA_real_
     }
-    
     data.frame(
       r = r,
       n = length(x),
       dist = "N3",
       d = 2,
       method = method_names[j],
-      
       lam1 = ans$lam1,
       lam2 = ans$lam2,
       lam0 = lam0_values[j],
-      
       statistic = ans$statistic,
       crit95 = crit95,
       diff95 = ans$statistic - crit95,
-      
       prop_unimodal = prop_unimodal,
       pvalue = ans$pvalue,
       reject = as.numeric(ans$pvalue < alpha)
     )
   }))
 }
-
 elapsed <- difftime(
   Sys.time(), t1, units="hours"
 )
-
 parallel::stopCluster(cl)
 foreach::registerDoSEQ()
-
 elapsed
-
 saveRDS(sim13, "sim13_bootstrap_density.rds")
-
 write.csv(
   sim13,
   "sim13_bootstrap_density.csv",
   row.names=FALSE
 )
-
 sim13_summary <- sim13 %>%
   group_by(method) %>%
   summarise(
     nsim = n(),
     prej = mean(reject),
     se = sqrt(prej*(1-prej)/nsim),
-    
     median_stat = median(statistic),
     median_crit95 = median(crit95, na.rm=TRUE),
     median_diff95 = median(diff95, na.rm=TRUE),
-    
     median_pvalue = median(pvalue),
     nboot = sum(!is.na(crit95)),
-    
     mean_prop_unimodal =
       mean(prop_unimodal, na.rm=TRUE),
-    
     .groups = "drop"
   )
 
@@ -341,3 +307,101 @@ paired_summary <- bind_rows(
 )
 
 paired_summary
+
+
+
+
+############test on K
+
+n <- 800
+d <- 2
+nsim <- 400
+B <- 400
+eps <- 0
+nknots <- round(6*n^(1/7))
+K_values <- c(8,16,20)
+
+ncores <- max(1, parallel::detectCores()-1)
+cl <- parallel::makeCluster(ncores)
+registerDoParallel(cl)
+
+t1 <- Sys.time()
+sim131 <- foreach(
+  r = seq_len(nsim),
+  .packages = c("splines2", "quadprog"),
+  .options.RNG = 1234
+) %dorng% {
+  # Generate N3 under the null
+  z <- runif(n)
+  x <- rnorm(n, 0, 1)
+  x[z < 0.4] <- rnorm(sum(z < 0.4), d, 1)
+  x[z > 0.8] <- rnorm(sum(z > 0.8), 0, 9)
+  boot_seed <- sample.int(1e8, 1)
+  fits <- lapply(K_values, function(K){
+    set.seed(boot_seed)
+    ans <- bmodetest(
+      x,
+      B = B,
+      eps = eps,
+      nknots = nknots,
+      K = K,
+      cv = TRUE,
+      parallel = FALSE
+    )
+    list(
+      K = K,
+      xp = ans$xp,
+      fhat1 = ans$fhat1,
+      fhat2 = ans$fhat2,
+      loss1 = ans$loss1,
+      loss2 = ans$loss2, 
+      pen1 = ans$pen1,
+      pen2 = ans$pen2,
+      kn = ans$kn,
+      nknots = length(ans$kn),
+      crit = ans$crit,
+      statistic = ans$statistic,
+      tb = ans$tb,
+      pvalue = ans$pvalue
+    )
+  })
+  names(fits) <- as.character(K_values)
+  list(
+    r = r,
+    x = x,
+    fits = fits
+  )
+}
+elapsed <- difftime(Sys.time(), t1, units="hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+elapsed
+
+#saveRDS(sim12, "sim12_N3_fixed_lambda.rds")
+sim131_result <- bind_rows(lapply(sim131, function(res){
+  bind_rows(lapply(res$fits, function(fit){
+    data.frame(
+      r = res$r,
+      K = fit$K,
+      nknots = fit$nknots,
+      crit1 = fit$crit[1],
+      crit2 = fit$crit[2],
+      statistic = fit$statistic,
+      pvalue = fit$pvalue,
+      reject = as.numeric(fit$pvalue < 0.05)
+    )
+  }))
+}))
+sim131_summary <- sim131_result %>%
+  group_by(K) %>%
+  summarise(
+    nsim = n(),
+    prej = mean(reject),
+    mean_nkn = mean(nknots),
+    mean_stat = mean(statistic),
+    median_stat = median(statistic),
+    median_pvalue = median(pvalue),
+    .groups = "drop"
+  )
+
+sim131_summary
