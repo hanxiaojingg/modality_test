@@ -406,10 +406,43 @@ sim131_summary <- sim131_result %>%
 
 sim131_summary
 
-sim131_result %>%
+sim15_diag <- sim15 %>%
+  mutate(
+    loss_diff = loss1 - loss2,
+    pen_diff = pen1 - pen2,
+    stat_check = loss_diff + pen_diff,
+    reject = pvalue < 0.05
+  )
+max(abs(sim15_diag$statistic - sim15_diag$stat_check))
+sim15_diag %>%
   group_by(K) %>%
   summarise(
-    median_lam1 = median(lam1),
-    
+    prej = mean(reject),
+    mean_loss_diff = mean(loss_diff),
+    mean_pen_diff = mean(pen_diff),
+    median_loss_diff = median(loss_diff),
+    median_pen_diff = median(pen_diff),
+    prop_pen_positive = mean(pen_diff > 0),
     .groups = "drop"
   )
+sim15_diag %>%
+  group_by(K, reject) %>%
+  summarise(
+    nsim = n(),
+    median_loss_diff = median(loss_diff),
+    median_pen_diff = median(pen_diff),
+    median_stat = median(statistic),
+    .groups = "drop"
+  )
+sim15_diag %>%
+  pivot_longer(
+    cols = c(loss_diff, pen_diff),
+    names_to = "component",
+    values_to = "value"
+  ) %>%
+  ggplot(aes(x = factor(K), y = value)) +
+  geom_boxplot(outlier.size = 0.5) +
+  facet_wrap(~component, scales = "free_y") +
+  geom_hline(yintercept = 0, linetype = 2) +
+  labs(x = "K", y = "Contribution to statistic") +
+  theme_bw()
