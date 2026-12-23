@@ -436,5 +436,77 @@ n dist      d       type    prej median_lam1 median_lam2 median_ratio lam1_great
 6   200 X2     15   Size  0.0400        1000        1000            1            0.638            0.738                  0.214
 7   200 X2     20   Power 0.238         1000        1000            1            0.616            0.712                  0.112
 
+### 12.
+n dist  type   nsim   prej median_lam1 median_lam2 median_ratio lam1_greater_100 lam2_greater_100 lam1_greater_than_lam2
+<dbl> <chr> <chr> <int>  <dbl>       <dbl>       <dbl>        <dbl>            <dbl>            <dbl>                  <dbl>
+  1   200 CL    Power   500 0.434            1           1            1            0.062            0.056                  0.334
+2   200 N2    Size    500 0.026         1000        1000            1            0.716            0.75                   0.332
+3   200 N2    Power   500 0.558         1000        1000            1            0.584            0.722                  0.17 
+4   200 N3    Size    500 0.092        10000        1000            1            0.738            0.794                  0.362
+5   200 N3    Power   500 0.638          100        1000            1            0.382            0.606                  0.134
+6   200 X2    Size    500 0.0400        1000        1000            1            0.638            0.738                  0.214
+7   200 X2    Power   500 0.238         1000        1000            1            0.616            0.712                  0.112
+
+n dist      d type    prej median_lam1 median_lam2 median_ratio lam1_greater_100 lam2_greater_100 lam1_greater_than_lam2
+<dbl> <chr> <dbl> <chr>  <dbl>       <dbl>       <dbl>        <dbl>            <dbl>            <dbl>                  <dbl>
+  1   800 CL     NA   Power 1              0.1           1            1            0                0                      0.258
+2   800 N2      2.4 Size  0.026       1000          1000            1            0.75             0.82                   0.222
+3   800 N2      3.5 Power 0.956       1000          1000            1            0.552            0.81                   0.072
+4   800 N3      2   Size  0.188       1000          1000            1            0.664            0.724                  0.266
+5   800 N3      3.5 Power 0.992        100          1000           10            0.18             0.53                   0.066
+6   800 X2     15   Size  0.0240      1000          1000            1            0.656            0.732                  0.18 
+7   800 X2     20   Power 0.618       1000          1000            1            0.65             0.756                  0.098
+
+### 13. N3 test size. use fixed lam0 for bootstrap sampling
+method        nsim   prej     se median_stat median_crit95 median_diff95 median_pvalue nboot mean_prop_unimodal
+<chr>        <int>  <dbl>  <dbl>       <dbl>         <dbl>         <dbl>         <dbl> <int>              <dbl>
+  1 A: lam0=1000   300 0.25   0.025     0.000355      0.000635     -0.000260         0.125   295             0.0713
+2 B: lam0=100    300 0.227  0.0242    0.000355      0.000715     -0.000348         0.171   295             0.0647
+3 C: lam0=1      300 0.21   0.0235    0.000355      0.000734     -0.000376         0.185   295             0.0634
+4 D: Oracle      300 0.0467 0.0122    0.000355      0.00110      -0.000634         0.486   295             0.0169
+
+### 14. unimodal cv lam0, use lam0 for bootstrap sampling, but when finding test statistics, using lam1=lam2=C*lam0
+## nloop=500
+n dist      d type  method  nsim    prej      se median_lam1 median_lam2 median_ratio
+1   800 CL     NA   Power C=0.01   500 0.996   0.00282       0.001       0.001            1
+2   800 CL     NA   Power C=0.1    500 0.998   0.00200       0.01        0.01             1
+3   800 CL     NA   Power C=1      500 0.996   0.00282       0.1         0.1              1
+4   800 CL     NA   Power C=10     500 0.928   0.0116        1           1                1
+5   800 CL     NA   Power C=100    500 0.688   0.0207       10          10                1
+6   800 N2      2.4 Size  C=0.01   500 0.0360  0.00833      10          10                1
+7   800 N2      2.4 Size  C=0.1    500 0.0400  0.00876     100         100                1
+8   800 N2      2.4 Size  C=1      500 0.0280  0.00738    1000        1000                1
+9   800 N2      2.4 Size  C=10     500 0.0160  0.00561   10000       10000                1
+10   800 N2      2.4 Size  C=100    500 0.00400 0.00282  100000      100000                1
+1   800 N2      3.5 Power C=0.01   500 0.962 0.00855          10          10            1
+2   800 N2      3.5 Power C=0.1    500 0.968 0.00787         100         100            1
+3   800 N2      3.5 Power C=1      500 0.974 0.00712        1000        1000            1
+4   800 N2      3.5 Power C=10     500 0.976 0.00684       10000       10000            1
+5   800 N2      3.5 Power C=100    500 0.848 0.0161       100000      100000            1
+6   800 N3      2   Size  C=0.01   500 0.07  0.0114           10          10            1
+7   800 N3      2   Size  C=0.1    500 0.178 0.0171          100         100            1
+8   800 N3      2   Size  C=1      500 0.294 0.0204         1000        1000            1
+9   800 N3      2   Size  C=10     500 0.444 0.0222        10000       10000            1
+10   800 N3      2   Size  C=100    500 0.39  0.0218       100000      100000            1
+1   800 N3      3.5 Power C=0.01   500 0.99    0.00445           1           1            1
+2   800 N3      3.5 Power C=0.1    500 0.992   0.00398          10          10            1
+3   800 N3      3.5 Power C=1      500 0.996   0.00282         100         100            1
+4   800 N3      3.5 Power C=10     500 0.996   0.00282        1000        1000            1
+5   800 N3      3.5 Power C=100    500 0.896   0.0137        10000       10000            1
+6   800 X2     15   Size  C=0.01   500 0.036   0.00833          10          10            1
+7   800 X2     15   Size  C=0.1    500 0.0440  0.00917         100         100            1
+8   800 X2     15   Size  C=1      500 0.0360  0.00833        1000        1000            1
+9   800 X2     15   Size  C=10     500 0.0180  0.00595       10000       10000            1
+10   800 X2     15   Size  C=100    500 0.00800 0.00398      100000      100000            1
+11   800 X2     20   Power C=0.01   500 0.582   0.0221           10          10            1
+12   800 X2     20   Power C=0.1    500 0.612   0.0218          100         100            1
+13   800 X2     20   Power C=1      500 0.666   0.0211         1000        1000            1
+14   800 X2     20   Power C=10     500 0.71    0.0203        10000       10000            1
+15   800 X2     20   Power C=100    500 0.644   0.0214       100000      100000            1
 
 
+#### 15. N3 n=800  add knots around tails such that max knots gap<range/K
+      K  nsim   prej mean_nkn mean_stat median_stat median_pvalue
+1     8   400 0.05       23.4   0.00385     0.00330         0.342
+2    16   400 0.095      29.5   0.00418     0.00364         0.289
+3    20   400 0.0475     33.4   0.00391     0.00321         0.358

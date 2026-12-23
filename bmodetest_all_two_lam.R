@@ -21,6 +21,7 @@ library("multimode")
 ##############################################################
 
 bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=NULL, K=8,eps=0,epsrate=2/7,nknots=round(6*n^(1/7)),cv=TRUE, parallel=FALSE){
+
   sd = sd(x)
   y = x/sd
   #sd=1
