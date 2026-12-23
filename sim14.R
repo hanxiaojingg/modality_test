@@ -5,7 +5,7 @@ library(dplyr)
 n = 800
 B = 400
 nloop = 500
-C_set = c(0.001, 0.003, 0.01, 0.1, 1, 10, 100)
+#C_set = c(0.001, 0.003, 0.01, 0.1, 1, 10, 100)
 C_set = c(0.001, 0.003, 0.01)
 
 dist = "N3"
@@ -13,12 +13,11 @@ d = 2
 
 cl = makeCluster(9)
 registerDoParallel(cl)
-
+t1 <- Sys.time()
 sim14 = foreach(
   r = 1:nloop,
   .combine = rbind,
   .packages = c("splines2", "quadprog"),
-  .export = c("bmodetest", "umfit", "bmfit", "modet"),
   .options.RNG = 1234
 ) %dorng% {
   
@@ -78,13 +77,12 @@ sim14 = foreach(
   
   do.call(rbind, out)
 }
-
-stopCluster(cl)
-registerDoSEQ()
-
-saveRDS(sim14, "sim14_N3_d2_n800.rds")
-write.csv(sim14, "sim14_N3_d2_n800.csv",
-          row.names = FALSE)
+elapsed <- difftime(Sys.time(), t1, units="hours")
+parallel::stopCluster(cl)
+foreach::registerDoSEQ()
+elapsed
+#saveRDS(sim14, "sim14_N3_d2_n800.rds")
+#write.csv(sim14, "sim14_N3_d2_n800.csv",row.names = FALSE)
 
 sim14_summary = sim14 %>%
   group_by(n, dist, d, C) %>%
@@ -136,3 +134,4 @@ all.equal(
   sim14$statistic,
   sim14$loss_diff + sim14$pen_diff
 )
+

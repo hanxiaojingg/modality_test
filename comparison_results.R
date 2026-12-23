@@ -504,9 +504,20 @@ n dist      d type  method  nsim    prej      se median_lam1 median_lam2 median_
 14   800 X2     20   Power C=10     500 0.71    0.0203        10000       10000            1
 15   800 X2     20   Power C=100    500 0.644   0.0214       100000      100000            1
 
+###N3
+n dist      d     C  nsim  prej      se median_lam0 median_lam1 median_lam2 mean_loss_diff mean_pen_diff
+800 N3        2 0.001   500 0.042 0.00897        1000           1           1        0.00179     -0.000122
+800 N3        2 0.003   500 0.038 0.00855        1000           3           3        0.00167     -0.000141
+800 N3        2 0.01    500 0.068 0.0113         1000          10          10        0.00150     -0.000157
+median_loss_diff median_pen_diff median_stat median_crit95 median_diff95 median_pvalue prop_unimodal
+0.00132      -0.0000224    0.00125        0.00487      -0.00282         0.461         0.008
+0.00123      -0.0000216    0.00108        0.00448      -0.00241         0.434         0.008
+0.00106      -0.0000289    0.000901       0.00370      -0.00214         0.398         0.006
 
-#### 15. N3 n=800  add knots around tails such that max knots gap<range/K
+#### 15. N3 n=800  add knots around tails such that max knots gap<range/K (restricted cv)
       K  nsim   prej mean_nkn mean_stat median_stat median_pvalue
 1     8   400 0.05       23.4   0.00385     0.00330         0.342
 2    16   400 0.095      29.5   0.00418     0.00364         0.289
 3    20   400 0.0475     33.4   0.00391     0.00321         0.358
+
+##### 16

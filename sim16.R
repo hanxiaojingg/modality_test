@@ -6,23 +6,19 @@ library(ggplot2)
 
 n = 800
 d = 2
-nloop = 5
-
+nloop = 500
 settings = data.frame(
   method = c("A", "B", "C", "D"),
   nk = round(c(6,12,18,6)*n^(1/7)),
   K = c(8,8,8,20)
 )
-
 settings
 xp = seq(-45,45,length.out=9001)
 dx = xp[2]-xp[1]
-
 ftrue = 0.4*dnorm(xp,0,1) +
   0.4*dnorm(xp,d,1) +
   0.2*dnorm(xp,0,9)
-
-cl = makeCluster(3)
+cl = makeCluster(9)
 registerDoParallel(cl)
 start_time = Sys.time()
 sim16 = foreach(
@@ -30,13 +26,11 @@ sim16 = foreach(
   .packages = c("splines2","quadprog"),
   .options.RNG = 1234
 ) %dorng% {
-  
   # Generate N3 sample
   z = runif(n)
   x = rnorm(n)
   x[z<0.4] = rnorm(sum(z<0.4),d,1)
   x[z>0.8] = rnorm(sum(z>0.8),0,9)
-  
   # Same CV folds across methods
   seed = sample.int(1e8,1)
   out = lapply(1:nrow(settings), function(j){
@@ -73,7 +67,6 @@ sim16 = foreach(
   })
   out
 }
-
 stopCluster(cl)
 registerDoSEQ()
 end_time = Sys.time()
