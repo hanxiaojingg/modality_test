@@ -186,10 +186,10 @@ library(quadprog)
 # Study 16: penalty scaling diagnostic for the N3 null
 # ------------------------------------------------------------
 
-n <- 800L
-nsim <- 500L
+n <- 800
+nsim <- 500
 d <- 2
-seed <- 16001L
+seed <- 16001
 
 settings <- data.frame(
   method = c("A", "B", "C", "D"),
@@ -318,10 +318,6 @@ remaining_reps <- tryCatch(
       r = 2:nsim,
       .combine = rbind,
       .packages = c("splines2", "quadprog"),
-      .export = unique(c(
-        "run_one_rep", fit_functions, "settings", "n", "d",
-        "xp", "ftrue", "integration_weights"
-      )),
       .options.RNG = seed + 1L
     ) %dorng% {
       run_one_rep(r)
@@ -355,19 +351,8 @@ summary16_scale <- do.call(rbind, lapply(
   }
 ))
 row.names(summary16_scale) <- NULL
-
 elapsed <- Sys.time() - t_start
 
-saveRDS(
-  list(
-    results = res16_scale,
-    summary = summary16_scale,
-    settings = settings,
-    seed = seed,
-    elapsed = elapsed
-  ),
-  file = "study16_N3_penalty_scaling.rds"
-)
+elapsed
 
 print(summary16_scale, digits = 4, row.names = FALSE)
-print(elapsed)

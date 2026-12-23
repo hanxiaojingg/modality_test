@@ -520,4 +520,14 @@ median_loss_diff median_pen_diff median_stat median_crit95 median_diff95 median_
 2    16   400 0.095      29.5   0.00418     0.00364         0.289
 3    20   400 0.0475     33.4   0.00391     0.00321         0.358
 
-##### 16
+##### 16 test different penalty
+method nk  K nsim mean_nkn mean_maxgap median_lam0_max median_lam0_trace_equiv
+A 16  8  500    23.20      11.266           1e+03                   61.08
+B 31  8  500    36.50      10.488           1e+06                14023.50
+C 47  8  500    51.85      10.062           1e+07                79117.54
+D 16 20  500    33.38       8.933           1e+04                  404.40
+median_raw_multiplier     MISE    MIAE
+1.409e-06 0.001514 0.12085
+6.839e-06 0.001235 0.10275
+4.883e-06 0.001392 0.09563
+9.566e-06 0.001060 0.09678
