@@ -1,5 +1,6 @@
 #################################################
-## lamda1 > lambda2 or lambda2 = c * lambda1
+## lam0: cv lambda for unimodal fit, used for bootstrap sampling
+## for test statiistics, lam1=lam2=C*lam0
 #################################################
 library("splines2")
 library("quadprog")
@@ -237,6 +238,7 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=
   if(is.null(C)){
     # Method 1: Restricted CV for bimodal fit
     lam_set2 = lam_set2[lam_set2 < ans0$lam]
+    ans1=ans0
     ans2 = bmfit(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam2,cv=cv,fold_assignments=fold_assignments,lam_set=lam_set2)
   }else{
     # Method 2: Lambda2 = C * lambda1
@@ -247,6 +249,12 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=
     ans2 = bmfit(y,kn,amatl2,hmat,cvec,slopes,b0,wmat,DtD,bspl,lam2,cv=FALSE)
   }
   t1=as.numeric(ans1$crit-ans2$crit)
+  b1=ans1$bhat
+  b2=ans2$bhat
+  loss1=as.numeric(t(b1)%*%hmat%*%b1-2*sum(cvec*b1))
+  loss2=as.numeric(t(b2)%*%hmat%*%b2-2*sum(cvec*b2))
+  pen1=as.numeric(ans1$lam*n^(-1/7)*t(b1)%*%DtD%*%b1)
+  pen2=as.numeric(ans2$lam*n^(-1/7)*t(b2)%*%DtD%*%b2)
   #t2=as.numeric((ans1$crit-ans2$crit)/abs(ans1$crit))
   fhat2=round(bp%*%ans2$bhat,6)
   fhat1=pmax(round(bp%*%ans1$bhat,6),0)
@@ -298,11 +306,23 @@ bmodetest <- function(x ,lower = NULL, upper = NULL,B=400,lam1=NULL,lam2=NULL,C=
   ans$statistic=t1
   ans$tb=outtb
   ans$pvalue=pvalue
-  ans$lam1=ans1$lam
-  ans$lam2=ans2$lam
-  ans$lam0=ans1$lam/C
   ans$kn=kn*sd
   ans$crit=c(ans1$crit,ans2$crit)
+  ans$loss1=loss1
+  ans$loss2=loss2
+  ans$pen1=pen1
+  ans$pen2=pen2
+  ans$loss_diff=loss1-loss2
+  ans$pen_diff=pen1-pen2
+  ans$lam0 = ans0$lam
+  ans$lam1 = ans1$lam
+  ans$lam2 = ans2$lam
+  ans$fhat0 = fhat0/sd
+  ans$crit95 = if(length(outtb)>0){
+    as.numeric(quantile(outtb,0.95))
+  }else{
+    NA_real_
+  }
   ans
 }
 ##############
@@ -480,16 +500,34 @@ c(ans$lam1,ans$lam2,ans$lam0)
 ans$pvalue
 
 #stopImplicitCluster()
+set.seed(123)
 
-# Method 1: Restricted CV
-ans1 = bmodetest(x, B=1, C=NULL)
-c(ans1$lam1,ans1$lam2)
-# Method 2: C = 0.1
-ans2 = bmodetest(x, B=1, C=0.1)
-c(ans2$lam1,ans2$lam2)
-# Method 2: C = 0.2
-ans3 = bmodetest(x, B=1, C=0.2)
-c(ans3$lam1,ans3$lam2)
-# Two fixed lambdas
-ans4 = bmodetest(x, B=1, lam1=1, lam2=0.1, cv=FALSE)
-c(ans4$lam1,ans4$lam2)
+z = runif(800)
+x = rnorm(800)
+x[z<0.4] = rnorm(sum(z<0.4),2,1)
+x[z>0.8] = rnorm(sum(z>0.8),0,9)
+
+set.seed(456)
+a = bmodetest(x,B=10,C=NULL)
+
+set.seed(456)
+b = bmodetest(x,B=10,C=0.001)
+
+set.seed(456)
+cc = bmodetest(x,B=10,C=0.01)
+
+a$lam1 > a$lam2
+
+b$lam1 == b$lam2
+cc$lam1 == cc$lam2
+
+b$lam1/b$lam0
+cc$lam1/cc$lam0
+
+all.equal(a$lam0,b$lam0)
+all.equal(b$lam0,cc$lam0)
+
+all.equal(b$fhat0,cc$fhat0)
+
+b$statistic
+b$loss_diff+b$pen_diff
