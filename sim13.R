@@ -383,6 +383,10 @@ sim131_result <- bind_rows(lapply(sim131, function(res){
     data.frame(
       r = res$r,
       K = fit$K,
+      loss1 = fit$loss1,
+      loss2 = fit$loss2, 
+      pen1 = fit$pen1,
+      pen2 = fit$pen2,
       nknots = fit$nknots,
       crit1 = fit$crit[1],
       crit2 = fit$crit[2],
@@ -406,7 +410,7 @@ sim131_summary <- sim131_result %>%
 
 sim131_summary
 
-sim15_diag <- sim15 %>%
+sim15_diag <- sim131 %>%
   mutate(
     loss_diff = loss1 - loss2,
     pen_diff = pen1 - pen2,
