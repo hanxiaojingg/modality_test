@@ -521,6 +521,11 @@ median_loss_diff median_pen_diff median_stat median_crit95 median_diff95 median_
 3    20   400 0.0475     33.4   0.00391     0.00321         0.358
 
 ##### 16 test different penalty
+settings = data.frame(
+  method = c("A", "B", "C", "D"),
+  nk = round(c(6,12,18,6)*n^(1/7)),
+  K = c(8,8,8,20)
+)
 method nk  K nsim mean_nkn mean_maxgap median_lam0_max median_lam0_trace_equiv
 A 16  8  500    23.20      11.266           1e+03                   61.08
 B 31  8  500    36.50      10.488           1e+06                14023.50
@@ -531,3 +536,15 @@ median_raw_multiplier     MISE    MIAE
 6.839e-06 0.001235 0.10275
 4.883e-06 0.001392 0.09563
 9.566e-06 0.001060 0.09678
+
+##### 17. N3 test size  starting nknots 6 vs 8 *n^(1/7) restricted cv
+nknots nsim nreject  prej       se median_lam0 median_lam1 median_lam2
+16  500      23 0.046 0.009368        1000        1000         100
+21  500      15 0.030 0.007629       10000       10000        1000
+
+##### 18. N3 test size  compare K = 8 or 10, 6*n^(1/7)nknots
+K nsim  prej      se median_lam0 median_lam1 median_lam2
+8  500  0.054 0.01011        1000        1000         100
+10  500 0.062 0.01078        1000        1000         100
+
+
