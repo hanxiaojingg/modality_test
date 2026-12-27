@@ -2,7 +2,7 @@
 # Source this file to define the method. No simulation runs on sourcing.
 # Example: bmodetest_rules(x, rule = "restricted", nknots = 21, B = 400)
 bmodetest_rules <- function(x, rule = c("shared_bimodal", "restricted", "fixed_ratio"),
-                            C = 0.01, B = 400L, eps = 0, epsrate = 2/7,
+                            C = 0.1, B = 400L, eps = 0, epsrate = 2/7,
                             nknots = round(6 * length(x)^(1/7)), K = 8,
                             lam_grid1 = 10^(-3:7), lam_grid2 = 10^(-5:6),
                             lower = NULL, upper = NULL, folds = NULL) {

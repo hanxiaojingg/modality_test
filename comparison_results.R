@@ -547,4 +547,61 @@ K nsim  prej      se median_lam0 median_lam1 median_lam2
 8  500  0.054 0.01011        1000        1000         100
 10  500 0.062 0.01078        1000        1000         100
 
+##### 19. test different C values and eps values (epsreate=2/7)
+#n=800
+dist  type           rule knot_mult nknots eps eps_actual nsim nreject   prej       se median_lam1 median_lam2
+X2 Power    fixed_ratio         6     16   0          0  400     210 0.5250 0.024969         100          10
+N3  Size    fixed_ratio         6     16   0          0  400      16 0.0400 0.009798        1000         100
+X2 Power     restricted         6     16   0          0  400     206 0.5150 0.024989         100          10
+N3  Size     restricted         6     16   0          0  400      17 0.0425 0.010086        1000         100
+X2 Power shared_bimodal         6     16   0          0  400     249 0.6225 0.024238         100         100
+N3  Size shared_bimodal         6     16   0          0  400     139 0.3475 0.023809        1000        1000
+X2 Power    fixed_ratio         8     21   0          0  400     198 0.4950 0.024999        1000         100
+N3  Size    fixed_ratio         8     21   0          0  400      20 0.0500 0.010897       10000        1000
+X2 Power     restricted         8     21   0          0  400     190 0.4750 0.024969        1000          10
+N3  Size     restricted         8     21   0          0  400      21 0.0525 0.011152       10000        1000
+X2 Power shared_bimodal         8     21   0          0  400     245 0.6125 0.024359        1000        1000
+N3  Size shared_bimodal         8     21   0          0  400     133 0.3325 0.023555       10000       10000
 
+dist  type        rule knot_mult   C eps eps_actual nsim nreject   prej      se median_lam1 median_lam2
+X2 Power fixed_ratio         6 0.01 0.0    0.00000  400     174 0.4350 0.024788         100           1
+N3  Size fixed_ratio         6 0.01 0.0    0.00000  400      12 0.0300 0.008529        1000          10
+X2 Power fixed_ratio         6 0.10 0.0    0.00000  400     210 0.5250 0.024969         100          10
+N3  Size fixed_ratio         6 0.10 0.0    0.00000  400      16 0.0400 0.009798        1000         100
+X2 Power fixed_ratio         6 0.01 0.1    0.01481  400     189 0.4725 0.024962         100           1
+N3  Size fixed_ratio         6 0.01 0.1    0.01481  400      12 0.0300 0.008529        1000          10
+X2 Power fixed_ratio         6 0.10 0.1    0.01481  400     221 0.5525 0.024862         100          10
+N3  Size fixed_ratio         6 0.10 0.1    0.01481  400      17 0.0425 0.010086        1000         100
+
+dist  type        rule knot_mult   C eps eps_actual nsim nreject   prej      se median_lam1 median_lam2
+X2 Power fixed_ratio         6 0.1 0.2    0.02962  400     232 0.5800 0.02468         100          10
+N3  Size fixed_ratio         6 0.1 0.2    0.02962  400      17 0.0425 0.01009        1000         100
+X2 Power fixed_ratio         6 0.1 0.3    0.04443  400     240 0.6000 0.02449         100          10
+N3  Size fixed_ratio         6 0.1 0.3    0.04443  400      17 0.0425 0.01009        1000         100
+
+dist  type        rule knot_mult   C eps eps_actual nsim nreject  prej       se median_lam1 median_lam2
+X2 Power fixed_ratio         6 0.1 0.3    0.04443 1000     607 0.607 0.015445         100          10
+N3  Size fixed_ratio         6 0.1 0.3    0.04443 1000      45 0.045 0.006556        1000         100
+X2 Power fixed_ratio         6 0.1 0.4    0.05924 1000     630 0.630 0.015268         100          10
+N3  Size fixed_ratio         6 0.1 0.4    0.05924 1000      47 0.047 0.006693        1000         100
+
+dist  type        rule knot_mult   C eps eps_actual nsim nreject    prej       se median_lam1 median_lam2
+X2 Power fixed_ratio         6 0.1 0.5    0.07405  800     502 0.62750 0.017093         100          10
+N2  Size fixed_ratio         6 0.1 0.5    0.07405  800      24 0.03000 0.006031        1000         100
+N3  Size fixed_ratio         6 0.1 0.5    0.07405  800      40 0.05000 0.007706        1000         100
+X22  Size fixed_ratio         6 0.1 0.5    0.07405  800      32 0.04000 0.006928         100          10
+X2 Power fixed_ratio         6 0.1 0.6    0.08886  800     525 0.65625 0.016792         100          10
+N2  Size fixed_ratio         6 0.1 0.6    0.08886  800      26 0.03250 0.006269        1000         100
+N3  Size fixed_ratio         6 0.1 0.6    0.08886  800      41 0.05125 0.007796        1000         100
+X22  Size fixed_ratio         6 0.1 0.6    0.08886  800      32 0.04000 0.006928         100          10
+
+### n=200
+dist  type        rule knot_mult   C eps eps_actual nsim nreject    prej       se median_lam1 median_lam2
+X2 Power fixed_ratio         6 0.1 0.5      0.110  800     171 0.21375 0.014494         100          10
+N2  Size fixed_ratio         6 0.1 0.5      0.110  800      23 0.02875 0.005908        1000         100
+N3  Size fixed_ratio         6 0.1 0.5      0.110  800      21 0.02625 0.005653       10000        1000
+X22  Size fixed_ratio         6 0.1 0.5      0.110  800      35 0.04375 0.007232         100          10
+X2 Power fixed_ratio         6 0.1 0.6      0.132  800     184 0.23000 0.014879         100          10
+N2  Size fixed_ratio         6 0.1 0.6      0.132  800      28 0.03500 0.006498        1000         100
+N3  Size fixed_ratio         6 0.1 0.6      0.132  800      21 0.02625 0.005653       10000        1000
+X22  Size fixed_ratio         6 0.1 0.6      0.132  800      36 0.04500 0.007329         100          10
