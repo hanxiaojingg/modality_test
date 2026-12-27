@@ -133,3 +133,7 @@ run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
   if (any(summary$failed)) message("Check failed counts and raw$error before using rates.")
   invisible(result)
 }
+
+
+ans <- run_comparison("N2", 200)
+ans_N2_200_1
