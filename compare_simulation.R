@@ -11,12 +11,14 @@ source("modality_fixed_ratio.R")
 # Draft grids. Edit any one vector independently before the manuscript runs.
 comparison_grids <- list(
   N2 = list(
-    "200" = c(0, 1, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.5),
+    #"200" = c(0, 1, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.5),
+    "200" = c(2.2, 3.2, 3.4, 3.6, 3.8, 4, 4.5),
     "800" = c(0, 1, 1.5, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 4)
   ),
   N3 = list(
     "200" = c(0, 1, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.6, 4, 4.5, 5),
-    "800" = c(0, 1, 2, 2.2, 2.4, 2.6, 2.6, 2.8, 3, 3.2, 3.5, 4)
+    "800" = c(2)
+   # "800" = c(0, 1, 2, 2.2, 2.4, 2.6 ,2.8, 3, 3.2, 3.5, 4)
   ),
   X2 = list(
     "200" = c(10, 15, 17, 19, 21, 23, 25, 27, 29, 31),
@@ -40,7 +42,7 @@ draw_comparison_sample <- function(dist, n, d) {
 }
 
 run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
-                           B = 400L, eps = 0.5, epsrate = 2/7, C = 0.1,
+                           B = 400L, eps = c(0.5,0.6), epsrate = 2/7, C = 0.1,
                            alpha = 0.05, seed = 26001L, workers = NULL,
                            known_lower = NULL, hy_interval = NULL,
                            out_dir = ".") {
@@ -56,7 +58,9 @@ run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
                                        all(is.finite(hy_interval)) && hy_interval[1] < hy_interval[2]))
   packages <- c("multimode", "splines2", "quadprog", "foreach", "doParallel", "doRNG")
   versions <- vapply(packages, function(p) as.character(packageVersion(p)), character(1))
-  methods <- c("Ours", "SI", "HY", "FM", "HH", "CH", "ACR")
+  our_methods <- paste0("Ours_eps",eps)
+  eps_by_method <- setNames(eps, our_methods)
+  methods <- c(our_methods, "SI", "HY", "FM", "HH", "CH", "ACR")
   jobs <- expand.grid(r = seq_len(nsim), d = d_values)
   job_seed <- seed + 10000L * match(dist, names(comparison_grids)) + n
   if (is.null(workers)) {
@@ -84,8 +88,8 @@ run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
                 warnings_seen <- character()
                 t0 <- Sys.time()
                 v <- tryCatch(withCallingHandlers({
-                  if (m == "Ours") {
-                    fit <- bmodetest_fixed_ratio(x, C = C, B = B, eps = eps,
+                  if (m %in% our_methods) {
+                    fit <- bmodetest_fixed_ratio(x, C = C, B = B, eps = eps_by_method[[m]],
                                                  epsrate = epsrate, K = 8, nknots = round(6*n^(1/7)),
                                                  lower = known_lower)
                     list(p = fit$pvalue, lam1 = fit$lam1, lam2 = fit$lam2)
@@ -104,7 +108,7 @@ run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
                   invokeRestart("muffleWarning")
                 }), error = function(e) list(p = NA_real_, lam1 = NA_real_,
                                              lam2 = NA_real_, error = conditionMessage(e)))
-                auto <- isTRUE(m == "Ours" && v$p == 2)
+                auto <- isTRUE(m %in% our_methods && v$p == 2)
                 ok <- length(v$p) == 1L && is.finite(v$p) && (auto || (v$p >= 0 && v$p <= 1))
                 err <- if (!is.null(v$error)) v$error else if (!ok) "Invalid p-value" else NA_character_
                 data.frame(dist = dist, n = n, d = d, r = jobs$r[i], method = m,
@@ -146,3 +150,5 @@ run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
   if (any(summary$failed)) message("Check failed counts and raw$error before using rates.")
   invisible(result)
 }
+
+ans_N3_800 <- run_comparison("N3", 800, nsim=1000)

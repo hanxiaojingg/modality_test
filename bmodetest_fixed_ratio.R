@@ -1,16 +1,32 @@
-# Unimodal CV with a fixed ratio between the two smoothing parameters.
-# Source this file, then call bmodetest_fixed_ratio(x, C = 0.1, eps = 0.5).
-# Requires splines2 and quadprog. Sourcing the file starts no simulations.
+#############################################################################
+#### Unimodal CV with a fixed ratio between the two lambdas ####
+#############################################################################
+#################################################
+library("splines2")
+library("quadprog")
+library("doParallel")
+# library("diptest")
+# library("moments")
+# library("multimode")
+#############################################################
+#' @param x A vector of observed samples
+#' @param lower lower bound of the support
+#' @param upper upper bound of the support
+#' @param B the number of replicates used in the test
+#' @param eps customized penalty parameter for 'flat spot' slope
+#' @param epsrate  the actual value used is eps/n^epsrate
+#' @param nknots initial number of knots, default = NULL
+#' @param C the ratio between two lambdas, lam2=C*lam1
+#' @param lam_grid1 the grid of candidate lambda1 for cross validation
+#' @param folds the folds used for cross validation (for simulation comparison )
+##############################################################
 bmodetest_fixed_ratio <- function(x, C = 0.1, B = 400L, eps = 0, epsrate = 2/7,
                                   nknots = round(6 * length(x)^(1/7)), K = 8,
-                                  lam_grid1 = 10^(-3:7),
-                                  lower = NULL, upper = NULL, folds = NULL) {
+                                  lam_grid1 = 10^(-3:7), lower = NULL, upper = NULL, folds = NULL) {
   stopifnot(is.numeric(x), all(is.finite(x)), length(x) >= 10, sd(x) > 0,
             length(B) == 1, B >= 1, B == as.integer(B), eps >= 0,
             length(C) == 1L, C > 0, is.finite(C), all(is.finite(lam_grid1)), all(lam_grid1 > 0),
             length(lam_grid1) > 0)
-  # As in the supplied study code, lower/upper, if given, use standardized units.
-  # folds, if supplied, correspond to sorted observations.
   sd = sd(x)
   y = x/sd
   n = length(y)
