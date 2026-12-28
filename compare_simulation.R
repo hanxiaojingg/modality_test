@@ -6,17 +6,17 @@
 library(foreach)
 library(doParallel)
 library(doRNG)
-source("modality_fixed_ratio.R")
 
 # Draft grids. Edit any one vector independently before the manuscript runs.
 comparison_grids <- list(
   N2 = list(
-    #"200" = c(0, 1, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.5),
+    #"200" = c(1, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.5),
     "200" = c(2.2, 3.2, 3.4, 3.6, 3.8, 4, 4.5),
     "800" = c(1, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4)
   ),
   N3 = list(
-    "200" = c(0, 1, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.6, 4, 4.5, 5),
+    "200" = c(2.4, 2.6, 2.8),
+    #"200" = c(1, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4, 3.6, 4, 4.5, 5),
    # "800" = c(2)
     "800" = c(1, 1.7, 2.2, 2.4, 2.6 ,2.8, 3, 3.2, 3.5)
   ),
@@ -25,7 +25,7 @@ comparison_grids <- list(
     "800" = c(14, 15, 16, 17, 18, 19, 20, 22, 24)
   ),
   EG = list(
-    "200" = c(0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 2, 2.5, 3),
+    "200" = c(0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 2, 2.5, 3),
     "800" = c(0.2, 0.5, 0.6, 0.7, 1, 1.5, 2)
   )
 )
@@ -43,14 +43,14 @@ draw_comparison_sample <- function(dist, n, d) {
 
 
 run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
-                           B = 400L, eps = 0.6, epsrate = 2/7, C = 0.1,
+                           B = 400L, eps = 0.8, epsrate = 2/7, C = 0.1,
                            alpha = 0.05, seed = 26001L, workers = NULL,
                            known_lower = NULL, hy_interval = NULL,
                            out_dir = ".") {
   dist <- match.arg(dist, names(comparison_grids))
   stopifnot(length(n) == 1L, n %in% c(200L, 800L))
   if (is.null(d_values)) d_values <- comparison_grids[[dist]][[as.character(n)]]
-  if (is.null(known_lower) && dist == "EG") known_lower <- 0
+  if (is.null(known_lower) && dist %in% c("EG","X2")) known_lower <- 0
   stopifnot(length(d_values) > 0L, all(is.finite(d_values)), !anyDuplicated(d_values),
             all(d_values >= 0), dist != "X2" || all(d_values > 0),
             nsim >= 1, nsim == as.integer(nsim), B >= 1, B == as.integer(B),
@@ -144,7 +144,7 @@ run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
                                                       job_seed = job_seed, versions = versions, R_version = R.version.string))
   stem <- file.path(out_dir, paste("comparison", dist, n, format(start, "%Y%m%d_%H%M%S"), sep="_"))
   saveRDS(result, paste0(stem, ".rds"))
-  write.csv(table, paste0(stem, "_table.csv"))
+  #write.csv(table, paste0(stem, "_table.csv"))
   write.csv(summary, paste0(stem, "_summary.csv"), row.names = FALSE)
   print(round(table, 3))
   print(result$elapsed)
@@ -152,5 +152,18 @@ run_comparison <- function(dist, n, d_values = NULL, nsim = 1000L,
   invisible(result)
 }
 
-ans_N3_800 <- run_comparison("N3", 800)
+ans_N3_200_1 <- run_comparison("N3", 200, nsim=1000)
 
+#eps=0.6
+ans_N3_200_1 <- run_comparison("N3", 200, nsim=1000)
+              d=1   d=2 d=2.2
+Ours_eps0.6 0.015 0.021 0.037
+SI          0.000 0.000 0.000
+HY          0.385 0.406 0.401
+FM          0.961 0.880 0.853
+HH          0.000 0.001 0.003
+CH          0.011 0.032 0.052
+ACR         0.042 0.087 0.130
+Time difference of 14.20114 hours
+#eps=0.8
+ans_N3_200_2 <- run_comparison("N3", 200, nsim=1000)

@@ -20,7 +20,7 @@ library("doParallel")
 #' @param lam_grid1 the grid of candidate lambda1 for cross validation
 #' @param folds the folds used for cross validation (for simulation comparison )
 ##############################################################
-bmodetest_fixed_ratio <- function(x, C = 0.1, B = 400L, eps = 0, epsrate = 2/7,
+bmodetest_fixed_ratio <- function(x, C = 0.1, B = 400L, eps = 0.6, epsrate = 2/7,
                                   nknots = round(6 * length(x)^(1/7)), K = 8,
                                   lam_grid1 = 10^(-3:7), lower = NULL, upper = NULL, folds = NULL) {
   stopifnot(is.numeric(x), all(is.finite(x)), length(x) >= 10, sd(x) > 0,
