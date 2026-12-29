@@ -92,3 +92,143 @@ elapsed
 print(summary19, digits = 4, row.names = FALSE)
 print(elapsed)
 message("Saved ", output_file)
+
+
+
+
+
+library(foreach)
+library(doParallel)
+library(doRNG)
+
+# Run from the folder containing your fixed ratio function.
+source("modality_fixed_ratio.R")
+
+# N3 null: 0.4 N(0,1) + 0.4 N(2,1) + 0.2 N(0,81)
+n <- 800L
+d <- 2
+nsim <- 2000L
+B <- 400L
+alpha <- 0.05
+
+C_value <- 0.1
+eps_value <- 0.8
+epsrate <- 2/7
+nknots <- round(6 * n^(1/7))
+K <- 8L
+
+# Use a fresh seed for this confirmation run.
+seed <- 281208L
+
+# One R worker per core, leaving one core available.
+# Limit numerical libraries to one thread per worker.
+cores <- parallel::detectCores()
+ncores <- if (is.na(cores)) 1L else max(1L, cores - 1L)
+
+Sys.setenv(
+  OMP_NUM_THREADS = "1",
+  OPENBLAS_NUM_THREADS = "1",
+  MKL_NUM_THREADS = "1",
+  VECLIB_MAXIMUM_THREADS = "1"
+)
+
+start_time <- Sys.time()
+cl <- parallel::makeCluster(ncores)
+
+sim_result <- tryCatch({
+  doParallel::registerDoParallel(cl)
+  
+  foreach(
+    r = seq_len(nsim),
+    .combine = rbind,
+    .multicombine = TRUE,
+    .packages = c("splines2", "quadprog"),
+    .export = c(
+      "bmodetest_fixed_ratio",
+      "ratio_umfit", "ratio_bmfit", "ratio_modet"
+    ),
+    .options.RNG = seed
+  ) %dorng% {
+    
+    u <- runif(n)
+    x <- rnorm(
+      n,
+      mean = ifelse(u < 0.4, d, 0),
+      sd   = ifelse(u > 0.8, 9, 1)
+    )
+    
+    ans <- bmodetest_fixed_ratio(
+      x = x,
+      C = C_value,
+      B = B,
+      eps = eps_value,
+      epsrate = epsrate,
+      nknots = nknots,
+      K = K
+    )
+    
+    p <- as.numeric(ans$pvalue)
+    
+    # Your function returns 2 for an automatic nonrejection.
+    stopifnot(length(p) == 1L, is.finite(p),
+              p == 2 || (p >= 0 && p <= 1))
+    
+    data.frame(
+      r = r,
+      pvalue = p,
+      reject = as.integer(p < alpha),
+      auto_nonreject = (p == 2),
+      lam1 = ans$lam1,
+      lam2 = ans$lam2,
+      statistic = as.numeric(ans$statistic),
+      crit95 = if (length(ans$tb)) {
+        unname(quantile(ans$tb, 0.95, type = 1))
+      } else {
+        NA_real_
+      },
+      final_knots = length(ans$kn)
+    )
+  }
+}, finally = {
+  parallel::stopCluster(cl)
+  foreach::registerDoSEQ()
+})
+
+end_time <- Sys.time()
+elapsed <- end_time - start_time
+
+n_done <- nrow(sim_result)
+stopifnot(n_done == nsim)
+nreject <- sum(sim_result$reject)
+prej <- nreject / n_done
+ci <- binom.test(nreject, n_done)$conf.int
+
+sim_summary <- data.frame(
+  dist = "N3", n = n, d = d, nsim = n_done, B = B,
+  C = C_value, eps = eps_value, eps_actual = eps_value * n^(-epsrate),
+  nreject = nreject, prej = prej,
+  mcse = sqrt(prej * (1 - prej) / n_done),
+  ci_lower = ci[1], ci_upper = ci[2],
+  auto_nonreject_rate = mean(sim_result$auto_nonreject)
+)
+
+output_file <- sprintf(
+  "N3_size_n%d_eps%g_nsim%d_seed%d.rds",
+  n, eps_value, nsim, seed
+)
+
+saveRDS(
+  list(
+    summary = sim_summary, results = sim_result,
+    seed = seed, nknots = nknots, K = K, epsrate = epsrate,
+    workers = ncores, start_time = start_time,
+    end_time = end_time, elapsed = elapsed
+  ),
+  output_file
+)
+
+print(sim_summary, digits = 4, row.names = FALSE)
+print(elapsed)
+message("Saved ", output_file)
+
+
