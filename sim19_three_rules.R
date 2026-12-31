@@ -107,7 +107,7 @@ source("modality_fixed_ratio.R")
 # N3 null: 0.4 N(0,1) + 0.4 N(2,1) + 0.2 N(0,81)
 n <- 800L
 d <- 2
-nsim <- 2000L
+nsim <- 4000L
 B <- 400L
 alpha <- 0.05
 
@@ -118,7 +118,7 @@ nknots <- round(6 * n^(1/7))
 K <- 8L
 
 # Use a fresh seed for this confirmation run.
-seed <- 281208L
+seed <- 28120L
 
 # One R worker per core, leaving one core available.
 # Limit numerical libraries to one thread per worker.
@@ -217,18 +217,18 @@ output_file <- sprintf(
   n, eps_value, nsim, seed
 )
 
-saveRDS(
-  list(
-    summary = sim_summary, results = sim_result,
-    seed = seed, nknots = nknots, K = K, epsrate = epsrate,
-    workers = ncores, start_time = start_time,
-    end_time = end_time, elapsed = elapsed
-  ),
-  output_file
-)
+# saveRDS(
+#   list(
+#     summary = sim_summary, results = sim_result,
+#     seed = seed, nknots = nknots, K = K, epsrate = epsrate,
+#     workers = ncores, start_time = start_time,
+#     end_time = end_time, elapsed = elapsed
+#   ),
+#   output_file
+# )
 
 print(sim_summary, digits = 4, row.names = FALSE)
 print(elapsed)
-message("Saved ", output_file)
+#message("Saved ", output_file)
 
 
