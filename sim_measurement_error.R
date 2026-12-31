@@ -2,9 +2,9 @@
 library(foreach)
 library(doParallel)
 library(doRNG)
-source("deconmodetest_fixed_ratio.R")
-stopifnot(requireNamespace("multimode", quietly = TRUE),
-          requireNamespace("quadprog", quietly = TRUE))
+# source("deconmodetest_fixed_ratio.R")
+# stopifnot(requireNamespace("multimode", quietly = TRUE),
+#           requireNamespace("quadprog", quietly = TRUE))
 
 n <- 600L                # Sample size in the original measurement error example
 nsim <- 1000L            # Replications per error distribution and h
@@ -22,7 +22,7 @@ test_sample <- function(y, h, method, B) {
   tryCatch({
     lam1 <- lam2 <- NA_real_
     if (method == "Spline") {
-      fit <- deconmodetest(y, h = h, B = B, C = 0.1, eps = 0.8, epsrate = 2/7,
+      fit <- deconmodetest(y, h = h, B = B, C = 0.1, eps = 1, epsrate = 2/7,
                           parallel = FALSE)
       p <- fit$pvalue
       lam1 <- fit$lam1
@@ -83,10 +83,36 @@ elapsed <- difftime(end_time, start_time, units = "hours")
 result <- list(raw = raw, summary = summary_table, start_time = start_time,
                end_time = end_time, elapsed = elapsed, seed = seed, n = n, B = B,
                nsim = nsim, alpha = alpha, session = sessionInfo())
-outfile <- sprintf("measurement_error_n%d_nsim%d_B%d_seed%d.rds", n, nsim, B, seed)
-saveRDS(result, outfile)
+# outfile <- sprintf("measurement_error_n%d_nsim%d_B%d_seed%d.rds", n, nsim, B, seed)
+# saveRDS(result, outfile)
 print(summary_table, row.names = FALSE)
 print(elapsed)
 if (any(summary_table$failed > 0)) {
   warning("Some tests failed. Inspect subset(result$raw, !is.na(error_message)) before reporting rates.")
 }
+
+
+
+
+eps=1
+error   h method nsim completed failed rejected proportion_rejected         mcse
+Uniform 0.5 Spline 1000      1000      0     1000               1.000 0.0000000000
+Uniform 0.5    ACR 1000      1000      0     1000               1.000 0.0000000000
+Uniform 1.0 Spline 1000      1000      0      999               0.999 0.0009994999
+Uniform 1.0    ACR 1000      1000      0      997               0.997 0.0017294508
+Uniform 1.5 Spline 1000      1000      0      905               0.905 0.0092722705
+Uniform 1.5    ACR 1000      1000      0      736               0.736 0.0139392970
+Uniform 2.0 Spline 1000      1000      0      580               0.580 0.0156076904
+Uniform 2.0    ACR 1000      1000      0       85               0.085 0.0088190136
+Uniform 2.5 Spline 1000      1000      0      493               0.493 0.0158098387
+Uniform 2.5    ACR 1000      1000      0       31               0.031 0.0054807846
+Normal 0.5 Spline 1000      1000      0     1000               1.000 0.0000000000
+Normal 0.5    ACR 1000      1000      0     1000               1.000 0.0000000000
+Normal 1.0 Spline 1000      1000      0     1000               1.000 0.0000000000
+Normal 1.0    ACR 1000      1000      0     1000               1.000 0.0000000000
+Normal 1.5 Spline 1000      1000      0      975               0.975 0.0049371044
+Normal 1.5    ACR 1000      1000      0      883               0.883 0.0101642019
+Normal 2.0 Spline 1000      1000      0      661               0.661 0.0149692685
+Normal 2.0    ACR 1000      1000      0      358               0.358 0.0151603430
+Normal 2.5 Spline 1000      1000      0      129               0.129 0.0105999528
+Normal 2.5    ACR 1000      1000      0      109               0.109 0.0098548973
