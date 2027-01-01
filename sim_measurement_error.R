@@ -121,17 +121,18 @@ Normal 2.5    ACR 1000      1000      0      109               0.109 0.009854897
 
 
 n <- 600L
-nsim <- 1000L
+nsim <- 45
 B <- 400L
 h_values <- c(2, 2.5)
 eps_values <- c(0.8, 1.4, 1.8)  # Raw multipliers; 0.8 is the current default
+K_values <- c(14,16)
+eps=1.4
 epsrate <- 2/7
 C <- 0.1
 alpha <- 0.05
 seed <- 20261231L
 cores <- parallel::detectCores()
 workers <- if (is.na(cores)) 1L else min(nsim, max(1L, cores - 1L))
-
 start_time <- Sys.time()
 cl <- parallel::makeCluster(workers)
 raw <- tryCatch({
@@ -144,18 +145,18 @@ raw <- tryCatch({
             do.call(rbind, lapply(seq_along(h_values), function(j) {
               h <- h_values[j]
               y <- x + h * u
-              do.call(rbind, lapply(eps_values, function(eps) {
+              do.call(rbind, lapply(K_values, function(K) {
                 # Within each (replicate, h), reuse the bootstrap random numbers.
                 # Each epsilon still samples from its own fitted null density.
                 set.seed(boot_seed[j])
                 fit <- tryCatch(
-                  deconmodetest(y, h = h, B = B, eps = eps, epsrate = epsrate,
+                  deconmodetest(y, h = h, B = B, eps = eps, epsrate = epsrate,K=K,
                                 C = C, parallel = FALSE),
                   error = function(e) e
                 )
                 failed <- inherits(fit, "error")
                 data.frame(
-                  r = r, n = n, h = h, eps = eps, eps_actual = eps * n^(-epsrate),
+                  r = r, n = n, h = h, K=K,eps = eps, eps_actual = eps * n^(-epsrate),
                   lam1 = if (failed) NA_real_ else fit$lam1,
                   lam2 = if (failed) NA_real_ else fit$lam2,
                   statistic = if (failed) NA_real_ else fit$statistic,
@@ -174,23 +175,23 @@ end_time <- Sys.time()
 elapsed <- difftime(end_time, start_time, units = "hours")
 
 raw$reject <- raw$pvalue < alpha
-groups <- split(raw, list(raw$h, raw$eps), drop = TRUE)
+groups <- split(raw, list(raw$h, raw$K), drop = TRUE)
 summary_table <- do.call(rbind, lapply(groups, function(g) {
   ok <- is.finite(g$pvalue)
   completed <- sum(ok)
   rejected <- sum(g$reject[ok])
   power <- if (completed > 0) rejected / completed else NA_real_
   data.frame(
-    h = g$h[1], eps = g$eps[1], eps_actual = g$eps_actual[1],
+    h = g$h[1], eps = g$eps[1], eps_actual = g$eps_actual[1],K=g$K[1],
     nsim = nrow(g), completed = completed, failed = sum(!ok), rejected = rejected,
     power = power, mcse = if (completed > 0) sqrt(power * (1 - power) / completed) else NA_real_,
     prop_two_modes = if (completed > 0) mean(g$two_modes[ok]) else NA_real_,
     median_lam1 = median(g$lam1[ok]), median_lam2 = median(g$lam2[ok])
   )
 }))
-summary_table <- summary_table[order(summary_table$h, summary_table$eps), ]
+summary_table <- summary_table[order(summary_table$h, summary_table$K), ]
 rownames(summary_table) <- NULL
-power_table <- with(summary_table, tapply(power, list(h = h, eps = eps), identity))
+power_table <- with(summary_table, tapply(power, list(h = h, K=K), identity))
 # outfile <- sprintf("uniform_eps_n%d_nsim%d_%s.rds", n, nsim, format(start_time, "%Y%m%d_%H%M%S"))
 # saveRDS(list(raw = raw, summary = summary_table, power_table = power_table,
 #              n = n, B = B, nsim = nsim, alpha = alpha, C = C, epsrate = epsrate,
@@ -199,4 +200,5 @@ power_table <- with(summary_table, tapply(power, list(h = h, eps = eps), identit
 print(round(power_table, 3))
 print(summary_table, row.names = FALSE)
 print(elapsed)
+
 if (any(summary_table$failed > 0L)) warning("Inspect failures in raw$error_message before interpreting power.")

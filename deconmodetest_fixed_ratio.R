@@ -1,7 +1,7 @@
 # Uniform additive error on [-h, h]. All inputs use the original data units.
 # lam is the raw unimodal lambda; NULL selects it by CV. C sets lam2/lam1.
 # parallel=TRUE uses an already registered foreach backend, if available.
-deconmodetest <- function(y, h, lower = NULL, upper = NULL, B = 500L,
+deconmodetest <- function(y, h, lower = NULL, upper = NULL, B = 500L,K=12,
                           lam = NULL, eps = 1, parallel = TRUE,
                           C = 0.1, epsrate = 2/7, lamrate = 5/9,
                           lam_grid = 10^(-3:3), folds = NULL, ngrid = 4001L) {
@@ -30,18 +30,7 @@ deconmodetest <- function(y, h, lower = NULL, upper = NULL, B = 500L,
     stop("Check latent bounds: observed y must lie in [lower-h, upper+h].")
 
   # Original target spacing. The general convolution also works with exact bounds.
-  ell <- max(round(12*n^(1/9)*h/(hi-lo)), 2)
-  target <- h / ell
-  intervals <- ceiling((hi-lo)/target)
-  pad <- intervals*target - (hi-lo)
-  if (is.null(lower) && is.null(upper)) {
-    lo <- lo-pad/2
-    hi <- hi+pad/2
-  } else if (is.null(lower)) {
-    lo <- lo-pad
-  } else if (is.null(upper)) {
-    hi <- hi+pad
-  }
+  intervals <- K*n^(1/9)
   tk <- seq(lo, hi, length.out = intervals+1)
   d <- tk[2]-tk[1]
   m <- length(tk)-3L
@@ -241,8 +230,8 @@ mu <- ifelse(runif(n) < 0.5, 0, 4)
 x <- rnorm(n, mean = mu, sd = 1)
 y <- x + runif(n, -h, h)
 
-ans <- deconmodetest(y, h = h, B = 400, parallel = TRUE)
-
+ans <- deconmodetest(y, h = h, B = 1, K=14,parallel = FALSE)
+length((ans$kn))
 #print(ans$cv)
 print(c(lambda1 = ans$lam1, lambda2 = ans$lam2,
         statistic = ans$statistic, pvalue = ans$pvalue))
